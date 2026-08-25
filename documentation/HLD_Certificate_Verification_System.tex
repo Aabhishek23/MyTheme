@@ -1,0 +1,312 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{utf8}
+\usepackage[margin=1in]{geometry}
+\setlength{\headheight}{14.5pt}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, positioning, calc}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+% Color definitions
+\definecolor{primary}{RGB}{99, 102, 241}    % Indigo / AIPL Tech Primary
+\definecolor{secondary}{RGB}{15, 23, 42}   % Dark Navy background style
+\definecolor{accent}{RGB}{34, 197, 94}     % Verified Check Green
+\definecolor{lightgray}{RGB}{245, 247, 250}
+\definecolor{darkgray}{RGB}{71, 85, 105}
+\definecolor{codebg}{RGB}{241, 245, 249}
+
+% Hyperref setup
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    filecolor=primary,      
+    urlcolor=primary,
+    pdftitle={HLD - Certificate Verification System | AIPL Tech Academy},
+    pdfauthor={AIPL Tech Academy Development Team}
+}
+
+% Header and Footer Setup
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\textcolor{darkgray}{\small AIPL Tech Academy -- HLD Certificate Verification}}
+\lhead{\textcolor{darkgray}{\small System Design Document}}
+\rfoot{\textcolor{darkgray}{\small Page \thepage}}
+\lfoot{\textcolor{darkgray}{\small Confidential \& Proprietary}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Section Styling
+\titleformat{\section}{\Large\bfseries\color{secondary}}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries\color{primary}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\bfseries\color{secondary}}{\thesubsubsection}{1em}{}
+
+% TikZ styles
+\tikzstyle{startstop} = [rectangle, rounded corners, minimum width=2.5cm, minimum height=1cm, text centered, draw=black, fill=primary!20, font=\bfseries]
+\tikzstyle{process} = [rectangle, minimum width=2.5cm, minimum height=1cm, text centered, draw=black, fill=lightgray, font=\small]
+\tikzstyle{decision} = [diamond, minimum width=2.5cm, minimum height=1cm, text centered, draw=black, fill=accent!20, font=\small]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+\tikzstyle{database} = [cylinder, draw=orange!80!black, fill=orange!20, minimum width=2cm, minimum height=1.2cm, text centered, font=\small\bfseries]
+
+% Code block settings
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    showstringspaces=false,
+    frame=single,
+    rulecolor=\color{lightgray}
+}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+
+% Title Page
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    
+    {\Huge \bfseries \color{secondary} AIPL TECH ACADEMY}\\[0.4cm]
+    {\Large \color{primary} High-Level Design (HLD) Document}\\[1.5cm]
+    
+    \rule{\linewidth}{1.5pt}\\[0.5cm]
+    {\huge \bfseries Certificate Verification System}\\[0.3cm]
+    \rule{\linewidth}{1.5pt}\\[1.5cm]
+    
+    \begin{minipage}{0.45\textwidth}
+        \begin{flushleft} \large
+            \textbf{Prepared For:}\\
+            AIPL Tech Academy\\
+            Website Engineering Team
+        \end{flushleft}
+    \end{minipage}
+    ~
+    \begin{minipage}{0.45\textwidth}
+        \begin{flushright} \large
+            \textbf{Document Version:} 1.0.0\\
+            \textbf{Date:} August 25, 2026\\
+            \textbf{Status:} Draft for Review
+        \end{flushright}
+    \end{minipage}
+
+    \vfill
+    
+    \begin{center}
+        \begin{tikzpicture}
+            \node [draw=primary, fill=lightgray, rounded corners=10pt, inner sep=12pt, text width=0.8\textwidth, align=center] {
+                \textbf{Executive Overview:}\\
+                This document defines the high-level architecture, module design, database schemas, REST/AJAX API interfaces, and user workflows for the Certificate Verification System designed for AIPL Tech Academy.
+            };
+        \end{tikzpicture}
+    \end{center}
+
+    \vfill
+
+\end{titlepage}
+
+\newpage
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+
+\pagenumbering{arabic}
+
+% Section 1: Introduction
+\section{Introduction}
+
+\subsection{Purpose}
+The purpose of this High-Level Design (HLD) document is to specify the technical architecture and component workflows for adding a robust, online \textbf{Certificate Verification System} to the \textbf{AIPL Tech Academy} website. 
+
+This system enables public users, employers, and students to seamlessly verify the authenticity of certificates issued by AIPL Tech Academy, while empowering administrators to manage records individually or via bulk Excel/CSV file uploads.
+
+\subsection{Scope}
+The scope encompasses:
+\begin{itemize}
+    \item \textbf{Front-end Public Verification Page:} Responsive user interface allowing search by Candidate Name, Certificate Number, and Issue Date, yielding an authentic, printable Certificate View.
+    \item \textbf{Backend Custom Data Architecture:} WordPress Custom Post Type (\texttt{certificate}) and meta fields for secure, efficient indexing.
+    \item \textbf{Admin Panel Management:} Dashboard UI for single certificate CRUD, bulk CSV/Excel import processing, and template layout customization (signatures, seals, and colors).
+    \item \textbf{REST/AJAX API Endpoint Layer:} Secure data exchange between client form and server database.
+\end{itemize}
+
+---
+
+% Section 2: Architectural Overview
+\section{System Architecture}
+
+\subsection{High-Level Component Architecture}
+The system follows a modular client-server paradigm integrated natively into the WordPress theme environment (\texttt{MyTheme}):
+
+\begin{center}
+\begin{tikzpicture}[node distance=2cm]
+    % Nodes
+    \node (client) [startstop, text width=3cm] {Public Client / Browser\\(Verification Page)};
+    \node (admin) [startstop, text width=3.2cm, right=3.5cm of client] {Admin Panel\\(Excel Upload \& CRUD)};
+    \node (server) [process, text width=3.8cm, below=2cm of $(client)!0.5!(admin)$] {WordPress Theme Server\\(REST API / AJAX Handlers)};
+    \node (db) [database, text width=2.5cm, below=2cm of server] {MySQL Database\\(wp\_posts \& wp\_postmeta)};
+
+    % Connections
+    \draw [arrow] (client) -- node[anchor=east, font=\footnotesize] {HTTPS Search Req} (server);
+    \draw [arrow] (server) -- node[anchor=west, font=\footnotesize] {JSON Response} (client);
+    \draw [arrow] (admin) -- node[anchor=west, font=\footnotesize] {Bulk Upload / Edit} (server);
+    \draw [arrow] (server) -- node[anchor=east, font=\footnotesize] {CRUD Queries} (db);
+    \draw [arrow] (db) -- node[anchor=west, font=\footnotesize] {Result Datasets} (server);
+\end{tikzpicture}
+\end{center}
+
+\subsection{System Core Modules}
+\begin{enumerate}
+    \item \textbf{Public Verification Engine Module:} Handles user queries on \texttt{/verify-certificate}, validates input data against server endpoints, and dynamically renders the verified certificate UI with security seals.
+    \item \textbf{Certificate Storage \& Data Module:} Utilizes a dedicated Custom Post Type (\texttt{certificate}) paired with post meta keys for optimal search performance.
+    \item \textbf{Bulk Excel/CSV Import Module:} Parses uploaded spreadsheet files, checks for duplicate certificate numbers, validates data, and performs batch insertion.
+    \item \textbf{Certificate Layout \& Template Engine:} Provides an administrative customizer to adjust institution branding, signature images, seal assets, and authorized titles.
+\end{enumerate}
+
+---
+
+% Section 3: User Interface & Workflow Specification
+\section{User Interface \& Workflow Specification}
+
+\subsection{Public Verification Workflow (Sketch 1 Implementation)}
+
+The verification process follows the workflow defined in Sketch 1:
+
+\begin{center}
+\begin{tikzpicture}[node distance=1.8cm, auto]
+    \node (start) [startstop] {User Navigates to Header Link};
+    \node (page) [process, below of=start, text width=4cm] {Certificate Verification Page\\Form Fields: Name, Cert No, Date};
+    \node (submit) [process, below of=page] {Submit Verification Query};
+    \node (check) [decision, below of=submit, yshift=-0.5cm] {Match Found?};
+    \node (verified) [process, right=2.5cm of check, text width=3.8cm, fill=accent!15] {\textbf{Verified Certificate View}\\Displays Official Seal, Signatures, Download/Print};
+    \node (error) [process, left=2.5cm of check, text width=3.5cm, fill=red!10] {Error Message\\``No Matching Certificate''};
+
+    \draw [arrow] (start) -- (page);
+    \draw [arrow] (page) -- (submit);
+    \draw [arrow] (submit) -- (check);
+    \draw [arrow] (check) -- node[above, font=\footnotesize] {Yes} (verified);
+    \draw [arrow] (check) -- node[above, font=\footnotesize] {No} (error);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Form Field Specifications}
+\begin{table}[h]
+\centering
+\caption{Public Verification Form Fields}
+\begin{tabular}{llll}
+\toprule
+\textbf{Field Name} & \textbf{HTML Input Type} & \textbf{Validation Rule} & \textbf{Description} \\
+\midrule
+Candidate Name & \texttt{text} & Optional / Trimmed & Student full name \\
+Certificate No. & \texttt{text} & Required & Unique ID (e.g., AIPL-2026-8841) \\
+Issued Date & \texttt{date} & Optional & Issuance date (YYYY-MM-DD) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+---
+
+% Section 4: Admin Panel Architecture
+\section{Admin Panel Architecture (Sketch 2 Implementation)}
+
+\subsection{Administrative Features}
+As defined in Sketch 2, the WordPress Administration Dashboard includes:
+\begin{enumerate}[label=\alph*)]
+    \item \textbf{Bulk Excel / CSV File Importer:} Administrative menu under \texttt{Certificates -> Import} allowing drag-and-drop file upload.
+    \item \textbf{Single Certificate Management (CRUD):} Ability to manually add new certificates, update candidate names or course details, or revoke/remove certificates.
+    \item \textbf{Template Customizer Settings:} Interface under \texttt{Certificates -> Settings} to manage:
+        \begin{itemize}
+            \item Organization Title \& Tagline (``AIPL Tech Academy'')
+            \item Director / Signatory Name \& Title
+            \item Signature Image Upload (PNG/SVG transparent)
+            \item Official Watermark / Badge Seal Image Upload
+            \item Primary Certificate Accent Color Hex Code
+        \end{itemize}
+\end{enumerate}
+
+---
+
+% Section 5: Database Schema \& API Specifications
+\section{Database Schema \& API Specifications}
+
+\subsection{Database Schema}
+The system leverages WordPress's schema using Custom Meta keys:
+
+\begin{table}[h]
+\centering
+\caption{Certificate Post Meta Mapping}
+\begin{tabular}{lll}
+\toprule
+\textbf{Meta Key} & \textbf{Data Type} & \textbf{Purpose} \\
+\midrule
+\texttt{\_student\_name} & \texttt{VARCHAR(255)} & Full Name of Candidate \\
+\texttt{\_certificate\_no} & \texttt{VARCHAR(100)} & Unique Certificate Identifier (Indexed) \\
+\texttt{\_issue\_date} & \texttt{DATE} & Date of Certificate Issue \\
+\texttt{\_course\_name} & \texttt{VARCHAR(255)} & Course / Training Title \\
+\texttt{\_completion\_grade} & \texttt{VARCHAR(50)} & Grade / Distinction / Score \\
+\texttt{\_instructor\_name} & \texttt{VARCHAR(255)} & Course Instructor / Director Name \\
+\texttt{\_certificate\_status} & \texttt{VARCHAR(50)} & Status (\texttt{Active}, \texttt{Revoked}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{REST API / AJAX Endpoint Specification}
+
+\subsubsection{Endpoint: Verification Search}
+\begin{itemize}
+    \item \textbf{Action:} \texttt{wp\_ajax\_verify\_certificate} / \texttt{wp\_ajax\_nopriv\_verify\_certificate}
+    \item \textbf{Method:} \texttt{POST}
+    \item \textbf{Parameters:}
+\begin{lstlisting}
+{
+  "student_name": "Abhishek Parochi",
+  "certificate_no": "AIPL-2026-101",
+  "issue_date": "2026-08-25"
+}
+\end{lstlisting}
+    \item \textbf{Success Response (200 OK):}
+\begin{lstlisting}
+{
+  "success": true,
+  "data": {
+    "verified": true,
+    "student_name": "Abhishek Parochi",
+    "certificate_no": "AIPL-2026-101",
+    "course_name": "PCB Design & Embedded Systems",
+    "issue_date": "August 25, 2026",
+    "grade": "Distinction",
+    "signature_url": "https://aipl.tech/uploads/sig.png",
+    "seal_url": "https://aipl.tech/uploads/seal.png"
+  }
+}
+\end{lstlisting}
+\end{itemize}
+
+---
+
+% Section 6: Security, Scalability \& Testing
+\section{Security, Scalability \& Testing}
+
+\subsection{Security Measures}
+\begin{itemize}
+    \item \textbf{Data Sanitization:} All query inputs are sanitized using \texttt{sanitize\_text\_field()} and \texttt{sanitize\_email()}.
+    \item \textbf{Nonce Verification:} AJAX actions enforce WP Nonce checks (\texttt{check\_ajax\_referer}) to block CSRF attacks.
+    \item \textbf{Admin Authorization:} Bulk CSV file processing requires \texttt{manage\_options} capability.
+    \item \textbf{Anti-Tamper Verification Badges:} Certificate results render dynamic server-side computed signatures preventing client-side DOM tampering.
+\end{itemize}
+
+\subsection{Testing \& Verification Plan}
+\begin{enumerate}
+    \item \textbf{Unit Testing:} Test CSV parsing functions with mock 100+ record files.
+    \item \textbf{Integration Testing:} Verify AJAX search latency ($<200$ms target).
+    \item \textbf{UI Testing:} Cross-browser testing of public verification page and printable view.
+\end{enumerate}
+
+\end{document}
