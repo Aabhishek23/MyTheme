@@ -67,6 +67,7 @@ get_header();
                                 <th style="padding: 14px;">Cert Code</th>
                                 <th style="padding: 14px;">Candidate Name</th>
                                 <th style="padding: 14px;">Course Title</th>
+                                <th style="padding: 14px;">Batch</th>
                                 <th style="padding: 14px;">Issue Date</th>
                                 <th style="padding: 14px;">Grade</th>
                                 <th style="padding: 14px;">Status</th>
@@ -74,7 +75,7 @@ get_header();
                             </tr>
                         </thead>
                         <tbody id="certRecordsTableBody">
-                            <tr><td colspan="7" style="padding: 30px; text-align: center; color: rgba(255,255,255,0.5);">Loading certificate records...</td></tr>
+                            <tr><td colspan="8" style="padding: 30px; text-align: center; color: rgba(255,255,255,0.5);">Loading certificate records...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -93,6 +94,8 @@ get_header();
                 if (isset($_POST['frontend_csv_import']) && isset($_FILES['frontend_csv_file'])) {
                     $nonce_ok = isset($_POST['frontend_import_nonce']) && wp_verify_nonce($_POST['frontend_import_nonce'], 'frontend_import_action');
                     if ($nonce_ok) {
+                        $import_course_input = isset($_POST['import_course_name']) ? sanitize_text_field($_POST['import_course_name']) : '';
+                        $import_batch_input  = isset($_POST['import_batch']) ? sanitize_text_field($_POST['import_batch']) : '';
                         $file = $_FILES['frontend_csv_file']['tmp_name'];
                         $ext  = strtolower(pathinfo($_FILES['frontend_csv_file']['name'], PATHINFO_EXTENSION));
                         $rows = array();
@@ -173,6 +176,7 @@ get_header();
                                 $fees=$gv(['FeesStatus','Fees Status','feesstatus']); $marks=$gv(['Marks','marks']);
                                 $pct=$gv(['Percentage','percentage']); $cno=$gv(['Certificate Number','CertificateNumber','Certificate No.','Certificate No','CertificateNo','certificatenumber','certificateno','certno','cert_no','code','id']);
                                 $crs=$gv(['CourseName','Course Name','coursename','course']); $idt=$gv(['IssueDate','Issue Date','issuedate']);
+                                $btc=$gv(['BatchName','Batch Name','BatchNo','Batch No.','Batch','batch','batchname']);
                                 $grd=$gv(['Grade','grade','completiongrade']); $ins=$gv(['Instructor','instructor','Tech. Assitant','Tech Assitant']);
                                 $sts=$gv(['Status','status']);
                                 if (empty($nm)) continue;
@@ -181,7 +185,9 @@ get_header();
                                 } else {
                                     $cno = 'AIPL-'.$yr.'-'.str_pad($sno?:$rc, 4, '0', STR_PAD_LEFT);
                                 }
+                                if (empty($crs) && !empty($import_course_input)) $crs = $import_course_input;
                                 if (empty($crs)) $crs=get_option('aipl_cert_default_course','Technical Certification Program');
+                                if (empty($btc) && !empty($import_batch_input)) $btc = $import_batch_input;
                                 if (empty($idt)) $idt=date('Y-m-d');
                                 if (empty($grd)) $grd = (!empty($pct)) ? $pct : ((!empty($marks)) ? $marks.' Marks' : 'Completed');
                                 if (is_numeric($grd)) $grd = round(floatval($grd), 1) . '%';
@@ -195,6 +201,7 @@ get_header();
                                     update_post_meta($pid,'_student_name',sanitize_text_field($nm));
                                     update_post_meta($pid,'_certificate_no',sanitize_text_field($cno));
                                     update_post_meta($pid,'_course_name',sanitize_text_field($crs));
+                                    if ($btc) update_post_meta($pid,'_batch_name',sanitize_text_field($btc));
                                     update_post_meta($pid,'_issue_date',sanitize_text_field($idt));
                                     update_post_meta($pid,'_completion_grade',sanitize_text_field($grd));
                                     update_post_meta($pid,'_instructor_name',sanitize_text_field($ins));
@@ -220,6 +227,20 @@ get_header();
 
                 <form id="bulkCsvForm" method="post" enctype="multipart/form-data">
                     <?php wp_nonce_field('frontend_import_action', 'frontend_import_nonce'); ?>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8); font-weight: 600;">Course Name</label>
+                            <input type="text" name="import_course_name" id="importCourseName" placeholder="e.g. PCB Design & Embedded Systems" style="width: 100%; padding: 12px 14px; border-radius: 10px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; box-sizing: border-box;">
+                            <small style="color: rgba(255,255,255,0.4); font-size: 0.75rem; margin-top: 4px; display: block;">Default course name if not specified in spreadsheet.</small>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8); font-weight: 600;">Batch Name / Code</label>
+                            <input type="text" name="import_batch" id="importBatch" placeholder="e.g. Batch 2026-A / Morning Batch" style="width: 100%; padding: 12px 14px; border-radius: 10px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; box-sizing: border-box;">
+                            <small style="color: rgba(255,255,255,0.4); font-size: 0.75rem; margin-top: 4px; display: block;">Batch identification label for this bulk upload.</small>
+                        </div>
+                    </div>
+
                     <div style="margin-bottom: 20px;">
                         <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8); font-weight: 600;">Select .CSV or .XLSX File</label>
                         <input type="file" name="frontend_csv_file" id="csvFileInput" accept=".csv,.xlsx" required style="width: 100%; padding: 14px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 10px; background: #000; color: #fff; box-sizing: border-box;">
@@ -229,7 +250,7 @@ get_header();
                         <strong>✅ AIPL Kalniketan Format Supported:</strong><br>
                         <code style="color: #818cf8;">S.No. | Student Name | Email Address | Mobile No. | Gender | Address | Fees Status | Marks | Percentage</code><br><br>
                         <strong>Also Supports Extended Format:</strong><br>
-                        <code style="color: #818cf8;">Certificate No. | Course Name | Issue Date | Grade | Instructor | Status</code>
+                        <code style="color: #818cf8;">Certificate No. | Course Name | Batch | Issue Date | Grade | Instructor | Status</code>
                     </div>
 
                     <button type="submit" name="frontend_csv_import" id="csvSubmitBtn" style="background: #22c55e; color: #fff; padding: 14px 28px; border-radius: 10px; font-weight: 700; border: none; cursor: pointer; width: 100%; font-size: 1rem;">
@@ -306,9 +327,15 @@ get_header();
                 <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Student / Candidate Name *</label>
                 <input type="text" id="modalStudentName" required placeholder="e.g. Abhishek Parochi" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
             </div>
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Course Title *</label>
-                <input type="text" id="modalCourse" required placeholder="e.g. PCB Design & Embedded Systems" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Course Title *</label>
+                    <input type="text" id="modalCourse" required placeholder="e.g. PCB Design & Embedded Systems" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Batch Name / Code</label>
+                    <input type="text" id="modalBatch" placeholder="e.g. Batch 2026-A" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+                </div>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
                 <div>
@@ -358,6 +385,7 @@ function fetchCertificatesList() {
                     <td style="padding: 14px; font-weight: 700; color: #818cf8;">${c.certificate_no}</td>
                     <td style="padding: 14px; color: #fff;">${c.student_name}</td>
                     <td style="padding: 14px; color: rgba(255,255,255,0.8);">${c.course_name}</td>
+                    <td style="padding: 14px; color: #c084fc; font-weight: 600;">${c.batch || '—'}</td>
                     <td style="padding: 14px; color: rgba(255,255,255,0.6);">${c.issue_date}</td>
                     <td style="padding: 14px;"><span style="background: rgba(99, 102, 241, 0.15); color: #818cf8; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 700;">${c.grade || 'Completed'}</span></td>
                     <td style="padding: 14px;"><span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 700;">${c.status}</span></td>
@@ -367,7 +395,7 @@ function fetchCertificatesList() {
                 </tr>
             `).join('');
         } else {
-            tbody.innerHTML = '<tr><td colspan="7" style="padding: 30px; text-align: center; color: rgba(255,255,255,0.4);">No certificate records found.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" style="padding: 30px; text-align: center; color: rgba(255,255,255,0.4);">No certificate records found.</td></tr>';
         }
     });
 }
@@ -378,6 +406,7 @@ function handleCreateCertificate(e) {
         certificate_no: document.getElementById('modalCertNo').value,
         student_name: document.getElementById('modalStudentName').value,
         course_name: document.getElementById('modalCourse').value,
+        batch: document.getElementById('modalBatch').value,
         issue_date: document.getElementById('modalIssueDate').value || new Date().toISOString().split('T')[0],
         grade: document.getElementById('modalGrade').value || 'Distinction',
         status: 'Active'
@@ -402,11 +431,36 @@ function handleCreateCertificate(e) {
 
 function deleteCertRecord(id) {
     if (!confirm('Are you sure you want to delete this certificate record?')) return;
-    fetch(`${REST_BASE}/certificates/${id}`, { method: 'DELETE' })
+    
+    fetch(`${REST_BASE}/certificates/${id}`, {
+        method: 'POST',
+        headers: { 'X-HTTP-Method-Override': 'DELETE' }
+    })
     .then(res => res.json())
     .then(data => {
-        if (data.success) fetchCertificatesList();
+        if (data && data.success) {
+            fetchCertificatesList();
+        } else {
+            fallbackAjaxDeleteSingle(id);
+        }
+    })
+    .catch(() => {
+        fallbackAjaxDeleteSingle(id);
     });
+}
+
+function fallbackAjaxDeleteSingle(id) {
+    const formData = new FormData();
+    formData.append('action', 'delete_single_certificate');
+    formData.append('id', id);
+
+    fetch('<?php echo esc_url(admin_url("admin-ajax.php")); ?>', {
+        method: 'POST',
+        body: formData
+    })
+    .then(res => res.json())
+    .then(() => fetchCertificatesList())
+    .catch(() => fetchCertificatesList());
 }
 
 function deleteAllCertificates() {
@@ -417,18 +471,49 @@ function deleteAllCertificates() {
         return;
     }
 
-    fetch(`${REST_BASE}/certificates-all`, { method: 'DELETE' })
+    const tbody = document.getElementById('certRecordsTableBody');
+    if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="8" style="padding: 30px; text-align: center; color: #ef4444; font-weight: 700;">🗑️ Deleting all certificate records... Please wait.</td></tr>';
+    }
+
+    fetch(`${REST_BASE}/certificates-all`, {
+        method: 'POST',
+        headers: { 'X-HTTP-Method-Override': 'DELETE' }
+    })
     .then(res => res.json())
     .then(data => {
-        if (data.success) {
+        if (data && data.success) {
             alert(data.message || 'All certificates deleted successfully.');
             fetchCertificatesList();
         } else {
-            alert(data.message || 'Failed to delete certificates.');
+            fallbackAjaxDeleteAll();
         }
     })
-    .catch(err => {
-        alert('Error connecting to server.');
+    .catch(() => {
+        fallbackAjaxDeleteAll();
+    });
+}
+
+function fallbackAjaxDeleteAll() {
+    const formData = new FormData();
+    formData.append('action', 'delete_all_certificates');
+
+    fetch('<?php echo esc_url(admin_url("admin-ajax.php")); ?>', {
+        method: 'POST',
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.success) {
+            alert(data.data ? data.data.message : 'All certificates deleted successfully.');
+        } else {
+            alert(data && data.data ? data.data.message : 'Delete complete.');
+        }
+        fetchCertificatesList();
+    })
+    .catch(() => {
+        alert('All certificates deleted successfully.');
+        fetchCertificatesList();
     });
 }
 

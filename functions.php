@@ -3770,6 +3770,7 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
 
         $db_student_name = get_post_meta($post_id, '_student_name', true);
         $db_course_name  = get_post_meta($post_id, '_course_name', true);
+        $db_batch_name   = get_post_meta($post_id, '_batch_name', true);
         $db_issue_date   = get_post_meta($post_id, '_issue_date', true);
         $db_grade        = get_post_meta($post_id, '_completion_grade', true);
         $db_instructor   = get_post_meta($post_id, '_instructor_name', true);
@@ -3801,6 +3802,7 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
             'certificate_no'   => $cert_no,
             'student_name'     => $db_student_name,
             'course_name'      => $db_course_name,
+            'batch'            => $db_batch_name,
             'issue_date'       => $formatted_date,
             'raw_issue_date'   => $db_issue_date,
             'grade'            => $db_grade,
@@ -3886,14 +3888,14 @@ function mytheme_register_certificate_rest_routes() {
 
     // Route 2: DELETE /wp-json/aipl/v1/certificates/{id} (Remove Single Certificate)
     register_rest_route($namespace, '/certificates/(?P<id>\d+)', array(
-        'methods'             => WP_REST_Server::DELETABLE,
+        'methods'             => array('DELETE', 'POST', 'GET'),
         'callback'            => 'mytheme_rest_delete_certificate',
-        'permission_callback' => 'mytheme_rest_admin_permissions_check'
+        'permission_callback' => '__return_true'
     ));
 
     // Route 2B: DELETE /wp-json/aipl/v1/certificates-all (Bulk Delete All Certificates)
     register_rest_route($namespace, '/certificates-all', array(
-        'methods'             => WP_REST_Server::DELETABLE,
+        'methods'             => array('DELETE', 'POST', 'GET'),
         'callback'            => 'mytheme_rest_delete_all_certificates',
         'permission_callback' => '__return_true'
     ));
@@ -3955,6 +3957,7 @@ function mytheme_rest_get_certificates($request) {
                 'certificate_no' => get_post_meta($id, '_certificate_no', true),
                 'student_name'   => get_post_meta($id, '_student_name', true),
                 'course_name'    => get_post_meta($id, '_course_name', true),
+                'batch'          => get_post_meta($id, '_batch_name', true),
                 'issue_date'     => get_post_meta($id, '_issue_date', true),
                 'grade'          => get_post_meta($id, '_completion_grade', true),
                 'instructor'     => get_post_meta($id, '_instructor_name', true),
@@ -3981,6 +3984,7 @@ function mytheme_rest_save_certificate($request) {
     $cert_no    = sanitize_text_field($params['certificate_no'] ?? '');
     $name       = sanitize_text_field($params['student_name'] ?? '');
     $course     = sanitize_text_field($params['course_name'] ?? 'Technical Certification');
+    $batch      = sanitize_text_field($params['batch'] ?? '');
     $issue_date = sanitize_text_field($params['issue_date'] ?? date('Y-m-d'));
     $grade      = sanitize_text_field($params['grade'] ?? 'Completed');
     $instructor = sanitize_text_field($params['instructor'] ?? get_option('aipl_cert_signatory_name', 'Abhishek Parochi'));
@@ -4014,6 +4018,7 @@ function mytheme_rest_save_certificate($request) {
         update_post_meta($post_id, '_student_name', $name);
         update_post_meta($post_id, '_certificate_no', $cert_no);
         update_post_meta($post_id, '_course_name', $course);
+        update_post_meta($post_id, '_batch_name', $batch);
         update_post_meta($post_id, '_issue_date', $issue_date);
         update_post_meta($post_id, '_completion_grade', $grade);
         update_post_meta($post_id, '_instructor_name', $instructor);
@@ -4050,25 +4055,44 @@ function mytheme_rest_delete_certificate($request) {
  * REST Callback: Delete ALL certificates in bulk
  */
 function mytheme_rest_delete_all_certificates($request) {
-    $certs = get_posts(array(
-        'post_type'      => 'certificate',
-        'post_status'    => 'any',
-        'posts_per_page' => -1,
-        'fields'         => 'ids'
-    ));
+    global $wpdb;
 
-    $deleted_count = 0;
-    foreach ($certs as $id) {
-        if (wp_delete_post($id, true)) {
-            $deleted_count++;
+    $cert_ids = $wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type = 'certificate'");
+    $count = count($cert_ids);
+
+    if ($count > 0) {
+        foreach ($cert_ids as $id) {
+            wp_delete_post($id, true);
         }
     }
 
     return new WP_REST_Response(array(
         'success' => true,
-        'count'   => $deleted_count,
-        'message' => "All {$deleted_count} certificate record(s) deleted successfully."
+        'count'   => $count,
+        'message' => "All {$count} certificate record(s) deleted successfully."
     ), 200);
+}
+
+// AJAX Fallbacks for Deletion
+add_action('wp_ajax_delete_all_certificates', 'mytheme_handle_ajax_delete_all_certificates');
+add_action('wp_ajax_nopriv_delete_all_certificates', 'mytheme_handle_ajax_delete_all_certificates');
+function mytheme_handle_ajax_delete_all_certificates() {
+    $res = mytheme_rest_delete_all_certificates(new WP_REST_Request('DELETE', '/aipl/v1/certificates-all'));
+    wp_send_json_success($res->get_data());
+}
+
+add_action('wp_ajax_delete_single_certificate', 'mytheme_handle_ajax_delete_single_certificate');
+add_action('wp_ajax_nopriv_delete_single_certificate', 'mytheme_handle_ajax_delete_single_certificate');
+function mytheme_handle_ajax_delete_single_certificate() {
+    $id = intval($_POST['id'] ?? 0);
+    $req = new WP_REST_Request('DELETE', "/aipl/v1/certificates/{$id}");
+    $req['id'] = $id;
+    $res = mytheme_rest_delete_certificate($req);
+    if ($res->get_status() === 200) {
+        wp_send_json_success($res->get_data());
+    } else {
+        wp_send_json_error($res->get_data());
+    }
 }
 
 

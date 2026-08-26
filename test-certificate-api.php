@@ -56,6 +56,7 @@ wp_reset_postdata();
 update_post_meta($post_id, '_student_name', $test_student);
 update_post_meta($post_id, '_certificate_no', $test_cert_no);
 update_post_meta($post_id, '_course_name', $test_course);
+update_post_meta($post_id, '_batch_name', 'Batch 2026-TEST');
 update_post_meta($post_id, '_issue_date', $test_date);
 update_post_meta($post_id, '_completion_grade', 'Distinction (A+)');
 update_post_meta($post_id, '_instructor_name', 'Abhishek Parochi (Director)');
@@ -70,6 +71,7 @@ run_test("Verify Valid Certificate Code ('{$test_cert_no}')", function() use ($t
     if ($res['certificate_no'] !== $test_cert_no) return "Certificate code mismatch";
     if ($res['student_name'] !== $test_student) return "Student name mismatch";
     if ($res['course_name'] !== $test_course) return "Course name mismatch";
+    if ($res['batch'] !== 'Batch 2026-TEST') return "Batch mismatch";
     return true;
 });
 

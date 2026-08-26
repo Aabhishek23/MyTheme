@@ -102,8 +102,13 @@ get_header();
                             [Course Name]
                         </h4>
 
-                        <div style="display: inline-block; background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 24px; border-radius: 30px; font-size: 0.95rem; color: #475569; font-family: system-ui, sans-serif;">
-                            Grade / Distinction: <strong id="certGrade" style="color: #16a34a;">Distinction</strong>
+                        <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
+                            <div style="display: inline-block; background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 24px; border-radius: 30px; font-size: 0.95rem; color: #475569; font-family: system-ui, sans-serif;">
+                                Grade / Distinction: <strong id="certGrade" style="color: #16a34a;">Distinction</strong>
+                            </div>
+                            <div id="certBatchWrapper" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 24px; border-radius: 30px; font-size: 0.95rem; color: #475569; font-family: system-ui, sans-serif;">
+                                Batch: <strong id="certBatch" style="color: #6366f1;">—</strong>
+                            </div>
                         </div>
                     </div>
 
@@ -209,6 +214,12 @@ function runCertificateVerification() {
             document.getElementById('certRecipientName').innerText = cert.student_name;
             document.getElementById('certCourseTitle').innerText = cert.course_name;
             document.getElementById('certGrade').innerText = cert.grade || 'Completed';
+            if (cert.batch) {
+                document.getElementById('certBatchWrapper').style.display = 'inline-block';
+                document.getElementById('certBatch').innerText = cert.batch;
+            } else {
+                document.getElementById('certBatchWrapper').style.display = 'none';
+            }
             document.getElementById('certIssueDate').innerText = cert.issue_date;
             document.getElementById('certCode').innerText = cert.certificate_no;
             document.getElementById('certSignatoryName').innerText = cert.instructor;
