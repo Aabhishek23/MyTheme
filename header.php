@@ -12,8 +12,9 @@
     </script>
     <?php wp_head(); ?>
 </head>
-<body <?php body_class(); ?>>
 
+<body <?php body_class(); ?>>
+    
 <header class="main-header">
     <div class="container header-content">
         <div class="logo">

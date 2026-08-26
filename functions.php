@@ -463,6 +463,117 @@ function mytheme_add_menu_class($classes, $item, $args) {
 }
 add_filter('nav_menu_css_class', 'mytheme_add_menu_class', 1, 3);
 
+/**
+ * Inject Certificate Verification submenu under AIPL Tech Academy
+ *
+ * Structure:
+ *   AIPL Tech Academy  (parent - already in menu)
+ *     └── Certificate Verification  (submenu heading - injected)
+ *           └── Verify Certificate  (link - injected)
+ */
+add_filter('wp_nav_menu_objects', 'mytheme_inject_certificate_submenu', 20, 2);
+function mytheme_inject_certificate_submenu($items, $args) {
+    // Only act on primary-menu location
+    if (!isset($args->theme_location) || $args->theme_location !== 'primary-menu') {
+        return $items;
+    }
+
+    // Find the "AIPL Tech Academy" menu item
+    $aipl_item_id = null;
+    foreach ($items as $item) {
+        if (stripos($item->title, 'AIPL Tech Academy') !== false || stripos($item->title, 'Academy') !== false) {
+            if ($item->menu_item_parent == 0) { // top-level only
+                $aipl_item_id = $item->ID;
+                break;
+            }
+        }
+    }
+
+    if (!$aipl_item_id) {
+        return $items; // AIPL Tech Academy not found in this menu
+    }
+
+    // Check if we already injected (prevent duplicates on multiple calls)
+    foreach ($items as $item) {
+        if ($item->ID === 99901) {
+            return $items;
+        }
+    }
+
+    // --- Create "Certificate Verification" submenu parent ---
+    $cert_submenu_parent = new stdClass();
+    $cert_submenu_parent->ID                   = 99901;
+    $cert_submenu_parent->db_id               = 99901;
+    $cert_submenu_parent->object_id           = 99901;
+    $cert_submenu_parent->object              = 'custom';
+    $cert_submenu_parent->post_parent         = 0;
+    $cert_submenu_parent->menu_order          = 999;
+    $cert_submenu_parent->menu_item_parent    = (string) $aipl_item_id;
+    $cert_submenu_parent->type                = 'custom';
+    $cert_submenu_parent->type_label          = 'Custom Link';
+    $cert_submenu_parent->title               = '🎓 Certificate Verification';
+    $cert_submenu_parent->url                 = '#';
+    $cert_submenu_parent->attr_title          = '';
+    $cert_submenu_parent->description         = '';
+    $cert_submenu_parent->classes             = array('menu-item', 'menu-item-type-custom', 'cert-submenu-parent');
+    $cert_submenu_parent->xfn                 = '';
+    $cert_submenu_parent->target              = '';
+    $cert_submenu_parent->current             = false;
+    $cert_submenu_parent->current_item_ancestor = false;
+    $cert_submenu_parent->current_item_parent = false;
+
+    // --- Create "Verify Certificate" child link ---
+    $verify_link = new stdClass();
+    $verify_link->ID                   = 99902;
+    $verify_link->db_id               = 99902;
+    $verify_link->object_id           = 99902;
+    $verify_link->object              = 'custom';
+    $verify_link->post_parent         = 0;
+    $verify_link->menu_order          = 1000;
+    $verify_link->menu_item_parent    = '99901'; // child of Certificate Verification
+    $verify_link->type                = 'custom';
+    $verify_link->type_label          = 'Custom Link';
+    $verify_link->title               = '✅ Verify Certificate';
+    $verify_link->url                 = home_url('/verify-certificate');
+    $verify_link->attr_title          = '';
+    $verify_link->description         = '';
+    $verify_link->classes             = array('menu-item', 'menu-item-type-custom', 'cert-verify-link');
+    $verify_link->xfn                 = '';
+    $verify_link->target              = '';
+    $verify_link->current             = false;
+    $verify_link->current_item_ancestor = false;
+    $verify_link->current_item_parent = false;
+
+    // --- Create "Certificate Admin Panel" child link ---
+    $admin_link = new stdClass();
+    $admin_link->ID                   = 99903;
+    $admin_link->db_id               = 99903;
+    $admin_link->object_id           = 99903;
+    $admin_link->object              = 'custom';
+    $admin_link->post_parent         = 0;
+    $admin_link->menu_order          = 1001;
+    $admin_link->menu_item_parent    = '99901'; // child of Certificate Verification
+    $admin_link->type                = 'custom';
+    $admin_link->type_label          = 'Custom Link';
+    $admin_link->title               = '⚙️ Certificate Admin Panel';
+    $admin_link->url                 = home_url('/certificate-admin');
+    $admin_link->attr_title          = '';
+    $admin_link->description         = '';
+    $admin_link->classes             = array('menu-item', 'menu-item-type-custom', 'cert-admin-link');
+    $admin_link->xfn                 = '';
+    $admin_link->target              = '';
+    $admin_link->current             = false;
+    $admin_link->current_item_ancestor = false;
+    $admin_link->current_item_parent = false;
+
+    // Append the new items to the menu items array
+    $items[] = $cert_submenu_parent;
+    $items[] = $verify_link;
+    $items[] = $admin_link;
+
+    return $items;
+}
+
 function mytheme_styles() {
     // Google Fonts
     wp_enqueue_style('google-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@200;300;400;700&family=Roboto:wght@400;500;700&display=swap', array(), null);
@@ -3169,5 +3280,829 @@ function mytheme_menu_icons($title, $item) {
     return $title;
 }
 add_filter('nav_menu_item_title', 'mytheme_menu_icons', 10, 2);
+
+
+/**
+ * ==============================================================================
+ * AIPL TECH ACADEMY - CERTIFICATE VERIFICATION BACKEND MODULE
+ * ==============================================================================
+ */
+
+/**
+ * 1. Register Custom Post Type: Certificate
+ */
+function mytheme_register_certificate_cpt() {
+    $labels = array(
+        'name'               => 'Certificates',
+        'singular_name'      => 'Certificate',
+        'menu_name'          => 'Certificates',
+        'name_admin_bar'     => 'Certificate',
+        'add_new'            => 'Add New',
+        'add_new_item'       => 'Add New Certificate',
+        'new_item'           => 'New Certificate',
+        'edit_item'          => 'Edit Certificate',
+        'view_item'          => 'View Certificate',
+        'all_items'          => 'All Certificates',
+        'search_items'       => 'Search Certificates',
+        'not_found'          => 'No certificates found.',
+        'not_found_in_trash' => 'No certificates found in Trash.'
+    );
+
+    $args = array(
+        'labels'             => $labels,
+        'public'             => false,
+        'show_ui'            => true,
+        'show_in_menu'       => true,
+        'query_var'          => true,
+        'rewrite'            => array('slug' => 'certificate'),
+        'capability_type'    => 'post',
+        'has_archive'        => false,
+        'hierarchical'       => false,
+        'menu_position'      => 25,
+        'menu_icon'          => 'dashicons-awards',
+        'supports'           => array('title')
+    );
+
+    register_post_type('certificate', $args);
+}
+add_action('init', 'mytheme_register_certificate_cpt');
+
+/**
+ * 2. Add Certificate Custom Meta Boxes
+ */
+function mytheme_add_certificate_meta_boxes() {
+    add_meta_box(
+        'certificate_details_box',
+        'Certificate & Candidate Details',
+        'mytheme_certificate_meta_box_html',
+        'certificate',
+        'normal',
+        'high'
+    );
+}
+add_action('add_meta_boxes', 'mytheme_add_certificate_meta_boxes');
+
+function mytheme_certificate_meta_box_html($post) {
+    wp_nonce_field('mytheme_save_certificate_meta', 'certificate_meta_nonce');
+
+    $student_name   = get_post_meta($post->ID, '_student_name', true);
+    $certificate_no = get_post_meta($post->ID, '_certificate_no', true);
+    $instructor     = get_post_meta($post->ID, '_instructor_name', true);
+    $status         = get_post_meta($post->ID, '_certificate_status', true) ?: 'Active';
+    ?>
+    <style>
+        .cert-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 10px 0; }
+        .cert-meta-field { display: flex; flex-direction: column; }
+        .cert-meta-field label { font-weight: 600; margin-bottom: 5px; color: #1e293b; }
+        .cert-meta-field input, .cert-meta-field select { width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .cert-meta-full { grid-column: span 2; }
+    </style>
+    <div class="cert-meta-grid">
+        <div class="cert-meta-field">
+            <label for="_certificate_no">Certificate Number / Code *</label>
+            <input type="text" id="_certificate_no" name="_certificate_no" value="<?php echo esc_attr($certificate_no); ?>" required placeholder="e.g. AIPL-2026-1001">
+        </div>
+        <div class="cert-meta-field">
+            <label for="_student_name">Candidate / Student Full Name *</label>
+            <input type="text" id="_student_name" name="_student_name" value="<?php echo esc_attr($student_name); ?>" required placeholder="e.g. Abhishek Parochi">
+        </div>
+        <div class="cert-meta-field">
+            <label for="_course_name">Course / Program Title *</label>
+            <input type="text" id="_course_name" name="_course_name" value="<?php echo esc_attr($course_name); ?>" required placeholder="e.g. PCB Design & Embedded Systems">
+        </div>
+        <div class="cert-meta-field">
+            <label for="_issue_date">Date of Issuance *</label>
+            <input type="date" id="_issue_date" name="_issue_date" value="<?php echo esc_attr($issue_date); ?>" required>
+        </div>
+        <div class="cert-meta-field">
+            <label for="_completion_grade">Grade / Distinction / Score</label>
+            <input type="text" id="_completion_grade" name="_completion_grade" value="<?php echo esc_attr($grade); ?>" placeholder="e.g. Distinction / Grade A">
+        </div>
+        <div class="cert-meta-field">
+            <label for="_instructor_name">Authorized Signatory / Director</label>
+            <input type="text" id="_instructor_name" name="_instructor_name" value="<?php echo esc_attr($instructor); ?>" placeholder="e.g. Abhishek Parochi (Director)">
+        </div>
+        <div class="cert-meta-field cert-meta-full">
+            <label for="_certificate_status">Certificate Status</label>
+            <select id="_certificate_status" name="_certificate_status">
+                <option value="Active" <?php selected($status, 'Active'); ?>>Active / Verified</option>
+                <option value="Revoked" <?php selected($status, 'Revoked'); ?>>Revoked / Invalid</option>
+                <option value="On Hold" <?php selected($status, 'On Hold'); ?>>On Hold / Under Verification</option>
+            </select>
+        </div>
+    </div>
+    <?php
+}
+
+function mytheme_save_certificate_meta($post_id) {
+    if (!isset($_POST['certificate_meta_nonce']) || !wp_verify_nonce($_POST['certificate_meta_nonce'], 'mytheme_save_certificate_meta')) return;
+    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
+    if (!current_user_can('edit_post', $post_id)) return;
+
+    $fields = array('_student_name', '_certificate_no', '_issue_date', '_course_name', '_completion_grade', '_instructor_name', '_certificate_status');
+    foreach ($fields as $field) {
+        if (isset($_POST[$field])) {
+            update_post_meta($post_id, $field, sanitize_text_field($_POST[$field]));
+        }
+    }
+
+    if (isset($_POST['_student_name']) && isset($_POST['_certificate_no'])) {
+        $title = sanitize_text_field($_POST['_student_name']) . ' (' . sanitize_text_field($_POST['_certificate_no']) . ')';
+        remove_action('save_post_certificate', 'mytheme_save_certificate_meta');
+        wp_update_post(array('ID' => $post_id, 'post_title' => $title));
+        add_action('save_post_certificate', 'mytheme_save_certificate_meta');
+    }
+}
+add_action('save_post_certificate', 'mytheme_save_certificate_meta');
+
+/**
+ * 3. Custom Admin Table Columns for Certificates
+ */
+add_filter('manage_certificate_posts_columns', function($columns) {
+    return array(
+        'cb'           => '<input type="checkbox" />',
+        'title'        => 'Title',
+        'cert_no'      => 'Certificate No.',
+        'student_name' => 'Candidate Name',
+        'course'       => 'Course Title',
+        'issue_date'   => 'Issued Date',
+        'status'       => 'Status',
+    );
+});
+
+add_action('manage_certificate_posts_custom_column', function($column, $post_id) {
+    switch ($column) {
+        case 'cert_no':
+            echo '<strong>' . esc_html(get_post_meta($post_id, '_certificate_no', true) ?: 'N/A') . '</strong>';
+            break;
+        case 'student_name':
+            echo esc_html(get_post_meta($post_id, '_student_name', true) ?: 'N/A');
+            break;
+        case 'course':
+            echo esc_html(get_post_meta($post_id, '_course_name', true) ?: 'N/A');
+            break;
+        case 'issue_date':
+            echo esc_html(get_post_meta($post_id, '_issue_date', true) ?: 'N/A');
+            break;
+        case 'status':
+            $status = get_post_meta($post_id, '_certificate_status', true) ?: 'Active';
+            $color  = ($status === 'Active') ? '#22c55e' : (($status === 'Revoked') ? '#ef4444' : '#eab308');
+            echo '<span style="background:' . $color . '22; color:' . $color . '; padding:4px 10px; border-radius:12px; font-weight:700; font-size:11px;">' . esc_html($status) . '</span>';
+            break;
+    }
+}, 10, 2);
+
+/**
+ * 4. Add Admin Menu Subpages: Bulk Import & Settings
+ */
+function mytheme_certificate_admin_submenus() {
+    add_submenu_page(
+        'edit.php?post_type=certificate',
+        'Bulk Import Certificates',
+        'Bulk Import (CSV/Excel)',
+        'manage_options',
+        'import-certificates',
+        'mytheme_render_import_certificates_page'
+    );
+    add_submenu_page(
+        'edit.php?post_type=certificate',
+        'Certificate Template Settings',
+        'Certificate Layout',
+        'manage_options',
+        'certificate-settings',
+        'mytheme_render_certificate_settings_page'
+    );
+}
+add_action('admin_menu', 'mytheme_certificate_admin_submenus');
+
+/**
+ * Render Bulk Import Admin Page
+ * Supports AIPL format with smart title-row detection and auto Certificate No generation
+ */
+function mytheme_render_import_certificates_page() {
+    if (!current_user_can('manage_options')) return;
+
+    $imported_count = 0;
+    $updated_count  = 0;
+    $errors         = array();
+    $message        = '';
+
+    if (isset($_POST['submit_csv_import']) && !empty($_FILES['csv_file']['tmp_name'])) {
+        check_admin_referer('mytheme_csv_import_action', 'mytheme_csv_import_nonce');
+
+        $file      = $_FILES['csv_file']['tmp_name'];
+        $file_name = strtolower(sanitize_file_name($_FILES['csv_file']['name']));
+        $ext       = pathinfo($file_name, PATHINFO_EXTENSION);
+        $rows      = array();
+
+        if ($ext === 'xlsx') {
+            $zip = new ZipArchive();
+            if ($zip->open($file) === true) {
+                $shared_strings = array();
+                $ss_raw = $zip->getFromName('xl/sharedStrings.xml');
+                if ($ss_raw) {
+                    $ss = @simplexml_load_string($ss_raw);
+                    if ($ss) {
+                        foreach ($ss->si as $si) {
+                            $text = '';
+                            if (isset($si->t)) $text = (string)$si->t;
+                            elseif (isset($si->r)) foreach ($si->r as $r) if (isset($r->t)) $text .= (string)$r->t;
+                            $shared_strings[] = $text;
+                        }
+                    }
+                }
+                $sheet_raw = $zip->getFromName('xl/worksheets/sheet1.xml');
+                if ($sheet_raw) {
+                    $sheet = @simplexml_load_string($sheet_raw);
+                    if ($sheet && isset($sheet->sheetData->row)) {
+                        foreach ($sheet->sheetData->row as $row) {
+                            $row_data = array();
+                            foreach ($row->c as $cell) {
+                                preg_match('/^([A-Z]+)/', (string)$cell['r'], $cm);
+                                $col_letter = $cm[1] ?? 'A';
+                                $col_index  = 0;
+                                for ($ci = 0; $ci < strlen($col_letter); $ci++) {
+                                    $col_index = $col_index * 26 + (ord($col_letter[$ci]) - 64);
+                                }
+                                $col_index--;
+                                $cell_value = (string)$cell->v;
+                                if ((string)$cell['t'] === 's') {
+                                    $cell_value = $shared_strings[(int)$cell_value] ?? '';
+                                }
+                                $row_data[$col_index] = $cell_value;
+                            }
+                            if (!empty($row_data)) {
+                                $max_col  = max(array_keys($row_data));
+                                $full_row = array();
+                                for ($ci = 0; $ci <= $max_col; $ci++) $full_row[] = $row_data[$ci] ?? '';
+                                $rows[] = $full_row;
+                            }
+                        }
+                    }
+                }
+                $zip->close();
+            } else {
+                $errors[] = 'Could not open the .xlsx file.';
+            }
+        } else {
+            $handle = fopen($file, 'r');
+            if ($handle !== false) {
+                while (($data = fgetcsv($handle, 2000, ',')) !== false) $rows[] = $data;
+                fclose($handle);
+            }
+        }
+
+        if (!empty($rows)) {
+            $hdr = null; $hdr_idx = -1;
+            foreach ($rows as $idx => $r) {
+                if (empty(array_filter($r))) continue;
+                $r_str = strtolower(implode(' ', $r));
+                if (
+                    strpos($r_str, 'student name') !== false || strpos($r_str, 'candidate name') !== false ||
+                    strpos($r_str, 'certificate no') !== false || strpos($r_str, 'course name') !== false ||
+                    (strpos($r_str, 'name') !== false && (strpos($r_str, 's.no') !== false || strpos($r_str, 'email') !== false || strpos($r_str, 'mobile') !== false || strpos($r_str, 'marks') !== false))
+                ) {
+                    $hdr = $r; $hdr_idx = $idx; break;
+                }
+            }
+            if ($hdr !== null && $hdr_idx >= 0) $rows = array_slice($rows, $hdr_idx + 1);
+            else $hdr = array_shift($rows);
+
+            $header_map = array();
+            foreach ($hdr as $idx => $col) {
+                $clean = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', trim($col)));
+                $header_map[$clean] = $idx;
+            }
+
+            $year        = date('Y');
+            $row_counter = 1;
+
+            foreach ($rows as $row_data) {
+                if (empty(array_filter($row_data))) continue;
+                $row_counter++;
+
+                $get_val = function($keys) use ($header_map, $row_data) {
+                    foreach ((array)$keys as $k) {
+                        $k_clean = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $k));
+                        if (isset($header_map[$k_clean]) && isset($row_data[$header_map[$k_clean]])) {
+                            $v = trim($row_data[$header_map[$k_clean]]);
+                            if ($v !== '') return $v;
+                        }
+                    }
+                    return '';
+                };
+
+                $sno         = $get_val(array('SNO','SNo','S.No.','sno','sr','serial'));
+                $name        = $get_val(array('StudentName','Student Name','studentname','name','candidatename','fullname'));
+                $email       = $get_val(array('EmailAddress','Email Address','email','emailaddress','mail'));
+                $mobile      = $get_val(array('MobileNo','Mobile No.','mobile','mobileno','phone','contact'));
+                $gender      = $get_val(array('Gender','gender','sex'));
+                $address     = $get_val(array('Address','address','location','city'));
+                $fees_status = $get_val(array('FeesStatus','Fees Status','feesstatus','fees','payment'));
+                $marks       = $get_val(array('Marks','marks','score','total'));
+                $percentage  = $get_val(array('Percentage','percentage','percent','pct'));
+
+                $cert_no     = $get_val(array('Certificate Number','CertificateNumber','Certificate No.','Certificate No','CertificateNo','certificatenumber','certificateno','certno','cert_no','code','id'));
+                $course      = $get_val(array('CourseName','Course Name','coursename','course','program'));
+                $issue_date  = $get_val(array('IssueDate','Issue Date','issuedate','date','dateofissue'));
+                $grade       = $get_val(array('Grade','Completion Grade','grade','completiongrade'));
+                $instructor  = $get_val(array('Instructor','instructor','signatory','director','Tech. Assitant','Tech Assitant'));
+                $status      = $get_val(array('Status','CertificateStatus','status'));
+
+                if (empty($name)) {
+                    $errors[] = "Row {$row_counter}: Student Name is missing. Skipped.";
+                    continue;
+                }
+
+                if (!empty($cert_no)) {
+                    if (is_numeric($cert_no) && strlen($cert_no) < 6) {
+                        $cert_no = str_pad($cert_no, 6, '0', STR_PAD_LEFT);
+                    }
+                } else {
+                    $seq     = str_pad($sno ?: $row_counter, 4, '0', STR_PAD_LEFT);
+                    $cert_no = 'AIPL-' . $year . '-' . $seq;
+                }
+
+                if (empty($course))     $course     = get_option('aipl_cert_default_course', 'Technical Certification Program');
+                if (empty($issue_date)) $issue_date  = date('Y-m-d');
+                if (empty($grade)) {
+                    if (!empty($percentage))    $grade = $percentage;
+                    elseif (!empty($marks))     $grade = $marks . ' Marks';
+                    else                        $grade = 'Completed';
+                }
+                if (is_numeric($grade)) {
+                    $grade = round(floatval($grade), 1) . '%';
+                }
+                if (empty($instructor)) $instructor = get_option('aipl_cert_signatory_name', 'Abhishek Parochi');
+                if (empty($status))     $status     = 'Active';
+
+
+                $existing = get_posts(array(
+                    'post_type'      => 'certificate',
+                    'posts_per_page' => 1,
+                    'meta_key'       => '_certificate_no',
+                    'meta_value'     => $cert_no,
+                ));
+
+                if (!empty($existing)) {
+                    $post_id = $existing[0]->ID;
+                    $updated_count++;
+                } else {
+                    $post_id = wp_insert_post(array(
+                        'post_title'  => sanitize_text_field($name) . ' (' . $cert_no . ')',
+                        'post_type'   => 'certificate',
+                        'post_status' => 'publish',
+                    ));
+                    $imported_count++;
+                }
+
+                if ($post_id && !is_wp_error($post_id)) {
+                    update_post_meta($post_id, '_student_name',        sanitize_text_field($name));
+                    update_post_meta($post_id, '_certificate_no',      sanitize_text_field($cert_no));
+                    update_post_meta($post_id, '_course_name',         sanitize_text_field($course));
+                    update_post_meta($post_id, '_issue_date',          sanitize_text_field($issue_date));
+                    update_post_meta($post_id, '_completion_grade',    sanitize_text_field($grade));
+                    update_post_meta($post_id, '_instructor_name',     sanitize_text_field($instructor));
+                    update_post_meta($post_id, '_certificate_status',  sanitize_text_field($status));
+                    if ($email)       update_post_meta($post_id, '_student_email',      sanitize_email($email));
+                    if ($mobile)      update_post_meta($post_id, '_student_mobile',     sanitize_text_field($mobile));
+                    if ($gender)      update_post_meta($post_id, '_student_gender',     sanitize_text_field($gender));
+                    if ($address)     update_post_meta($post_id, '_student_address',    sanitize_textarea_field($address));
+                    if ($marks)       update_post_meta($post_id, '_student_marks',      sanitize_text_field($marks));
+                    if ($percentage)  update_post_meta($post_id, '_student_percentage', sanitize_text_field($percentage));
+                    if ($fees_status) update_post_meta($post_id, '_fees_status',        sanitize_text_field($fees_status));
+                }
+            }
+
+            $message = "✅ Import complete! Created <strong>{$imported_count}</strong> new certificates, updated <strong>{$updated_count}</strong> existing records.";
+        }
+    }
+    ?>
+    <div class="wrap">
+        <h1><span class="dashicons dashicons-upload" style="font-size:28px;"></span> Bulk Upload / Update Certificates</h1>
+        <?php if (!empty($message)) : ?>
+            <div class="notice notice-success is-dismissible"><p><?php echo wp_kses_post($message); ?></p></div>
+        <?php endif; ?>
+        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:28px; max-width:800px; margin-top:20px;">
+            <form method="post" enctype="multipart/form-data">
+                <?php wp_nonce_field('mytheme_csv_import_action', 'mytheme_csv_import_nonce'); ?>
+                <div style="margin-bottom:20px;">
+                    <label style="display:block; font-weight:700; margin-bottom:8px;">Select File (.csv or .xlsx)</label>
+                    <input type="file" name="csv_file" accept=".csv,.xlsx" required style="padding:10px; border:1px dashed #cbd5e1; width:100%;">
+                </div>
+                <button type="submit" name="submit_csv_import" class="button button-primary button-hero" style="background:#6366f1;">Upload &amp; Import →</button>
+            </form>
+        </div>
+    </div>
+    <?php
+}
+
+/**
+ * Render Certificate Layout Settings Admin Page (Sketch 2 requirement: edit certificate layout & branding)
+ */
+function mytheme_render_certificate_settings_page() {
+    if (!current_user_can('manage_options')) return;
+
+    if (isset($_POST['save_cert_settings'])) {
+        check_admin_referer('mytheme_cert_settings_action', 'mytheme_cert_settings_nonce');
+
+        update_option('aipl_cert_academy_name', sanitize_text_field($_POST['aipl_cert_academy_name']));
+        update_option('aipl_cert_signatory_name', sanitize_text_field($_POST['aipl_cert_signatory_name']));
+        update_option('aipl_cert_signatory_title', sanitize_text_field($_POST['aipl_cert_signatory_title']));
+        update_option('aipl_cert_signature_image', esc_url_raw($_POST['aipl_cert_signature_image']));
+        update_option('aipl_cert_seal_image', esc_url_raw($_POST['aipl_cert_seal_image']));
+        update_option('aipl_cert_accent_color', sanitize_hex_color($_POST['aipl_cert_accent_color']));
+        update_option('aipl_cert_template_text', sanitize_textarea_field($_POST['aipl_cert_template_text']));
+
+        echo '<div class="notice notice-success is-dismissible"><p><strong>Certificate layout settings saved successfully!</strong></p></div>';
+    }
+
+    $academy_name    = get_option('aipl_cert_academy_name', 'Aims Intrective PVT. LTD.');
+    $signatory_name  = get_option('aipl_cert_signatory_name', 'Abhishek Parochi');
+    $signatory_title = get_option('aipl_cert_signatory_title', 'Director & Authorized Signatory');
+    $signature_img   = get_option('aipl_cert_signature_image', '');
+    $seal_img        = get_option('aipl_cert_seal_image', '');
+    $accent_color    = get_option('aipl_cert_accent_color', '#6366f1');
+    $template_text   = get_option('aipl_cert_template_text', 'This is to certify that {student_name} has successfully completed the program {course_name} on {issue_date}.');
+    ?>
+    <div class="wrap">
+        <h1><span class="dashicons dashicons-admin-appearance" style="font-size:28px; width:28px; height:28px; margin-right:8px;"></span> Certificate Template \& Layout Customizer</h1>
+        <p style="color:#64748b;">Customize branding, director signatures, security seal icons, and template text for generated certificates.</p>
+
+        <form method="post" style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:30px; max-width:800px; margin-top:20px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);">
+            <?php wp_nonce_field('mytheme_cert_settings_action', 'mytheme_cert_settings_nonce'); ?>
+
+            <table class="form-table" role="presentation">
+                <tr>
+                <button type="submit" name="save_cert_settings" class="button button-primary button-hero" style="background:#6366f1; border-color:#4f46e5;">Save Layout Settings</button>
+            </p>
+        </form>
+    </div>
+    <?php
+}
+
+/**
+ * 5. Public Verification Logic Helper & AJAX Endpoint
+ */
+function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_date = '') {
+    if (empty($cert_no)) {
+        return array('success' => false, 'message' => 'Please enter a Certificate Number to verify.');
+    }
+
+    $args = array(
+        'post_type'      => 'certificate',
+        'post_status'    => 'publish',
+        'posts_per_page' => 1,
+        'meta_query'     => array(
+            array(
+                'key'     => '_certificate_no',
+                'value'   => $cert_no,
+                'compare' => '='
+            )
+        )
+    );
+
+    $query = new WP_Query($args);
+
+    if ($query->have_posts()) {
+        $query->the_post();
+        $post_id = get_the_ID();
+
+        $db_student_name = get_post_meta($post_id, '_student_name', true);
+        $db_course_name  = get_post_meta($post_id, '_course_name', true);
+        $db_issue_date   = get_post_meta($post_id, '_issue_date', true);
+        $db_grade        = get_post_meta($post_id, '_completion_grade', true);
+        $db_instructor   = get_post_meta($post_id, '_instructor_name', true);
+        $db_status       = get_post_meta($post_id, '_certificate_status', true) ?: 'Active';
+
+        wp_reset_postdata();
+
+        if ($db_status === 'Revoked') {
+            return array('success' => false, 'message' => 'This certificate (Code: ' . esc_html($cert_no) . ') has been marked as REVOKED or INVALID.');
+        }
+
+        // Optional check for student name match if provided
+        if (!empty($student_name) && stristr($db_student_name, $student_name) === false) {
+            return array('success' => false, 'message' => 'Certificate number exists, but candidate name does not match our records.');
+        }
+
+        $formatted_date = !empty($db_issue_date) ? date('F j, Y', strtotime($db_issue_date)) : 'N/A';
+
+        $academy_name    = get_option('aipl_cert_academy_name', 'Aims Intrective PVT. LTD.');
+        $signatory_name  = $db_instructor ?: get_option('aipl_cert_signatory_name', 'Abhishek Parochi');
+        $signatory_title = get_option('aipl_cert_signatory_title', 'Director & Lead Instructor');
+        $signature_img   = get_option('aipl_cert_signature_image', '');
+        $seal_img        = get_option('aipl_cert_seal_image', '');
+        $accent_color    = get_option('aipl_cert_accent_color', '#6366f1');
+
+        return array(
+            'success'          => true,
+            'verified'         => true,
+            'certificate_no'   => $cert_no,
+            'student_name'     => $db_student_name,
+            'course_name'      => $db_course_name,
+            'issue_date'       => $formatted_date,
+            'raw_issue_date'   => $db_issue_date,
+            'grade'            => $db_grade,
+            'instructor'       => $signatory_name,
+            'signatory_title'  => $signatory_title,
+            'academy_name'     => $academy_name,
+            'signature_url'    => $signature_img,
+            'seal_url'         => $seal_img,
+            'accent_color'     => $accent_color,
+            'status'           => $db_status
+        );
+    } else {
+        return array('success' => false, 'message' => 'No certificate found matching the number: ' . esc_html($cert_no));
+    }
+}
+
+add_action('wp_ajax_verify_certificate', 'mytheme_handle_verify_certificate');
+add_action('wp_ajax_nopriv_verify_certificate', 'mytheme_handle_verify_certificate');
+
+function mytheme_handle_verify_certificate() {
+    $cert_no      = sanitize_text_field($_POST['certificate_no'] ?? '');
+    $student_name = sanitize_text_field($_POST['student_name'] ?? '');
+    $issue_date   = sanitize_text_field($_POST['issue_date'] ?? '');
+
+    $result = mytheme_verify_certificate_record($cert_no, $student_name, $issue_date);
+
+    if ($result['success']) {
+        wp_send_json_success($result);
+    } else {
+        wp_send_json_error(array('message' => $result['message']));
+    }
+}
+
+/**
+ * 6. Auto-create Certificate Verification & Admin Page Templates on theme init
+ */
+function mytheme_create_verify_certificate_page() {
+    if (!get_page_by_path('verify-certificate')) {
+        wp_insert_post(array(
+            'post_title'     => 'Certificate Verification',
+            'post_name'      => 'verify-certificate',
+            'post_content'   => '',
+            'post_status'    => 'publish',
+            'post_type'      => 'page',
+            'page_template'  => 'page-verify-certificate.php'
+        ));
+    }
+
+    if (!get_page_by_path('certificate-admin')) {
+        wp_insert_post(array(
+            'post_title'     => 'Certificate Admin Panel',
+            'post_name'      => 'certificate-admin',
+            'post_content'   => '',
+            'post_status'    => 'publish',
+            'post_type'      => 'page',
+            'page_template'  => 'page-certificate-admin.php'
+        ));
+    }
+}
+add_action('init', 'mytheme_create_verify_certificate_page');
+/**
+ * 7. ADMIN PANEL REST API ROUTES (/wp-json/aipl/v1/...)
+ * Provides HTTPS REST API endpoints for Admin Panel (Sketch 2 requirement)
+ */
+add_action('rest_api_init', 'mytheme_register_certificate_rest_routes');
+
+function mytheme_register_certificate_rest_routes() {
+    $namespace = 'aipl/v1';
+
+    // Route 1: GET & POST /wp-json/aipl/v1/certificates (List & Create/Update)
+    register_rest_route($namespace, '/certificates', array(
+        array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => 'mytheme_rest_get_certificates',
+            'permission_callback' => '__return_true'  // Public: anyone can view certificate list
+        ),
+        array(
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => 'mytheme_rest_save_certificate',
+            'permission_callback' => 'mytheme_rest_admin_permissions_check'
+        )
+    ));
+
+    // Route 2: DELETE /wp-json/aipl/v1/certificates/{id} (Remove Single Certificate)
+    register_rest_route($namespace, '/certificates/(?P<id>\d+)', array(
+        'methods'             => WP_REST_Server::DELETABLE,
+        'callback'            => 'mytheme_rest_delete_certificate',
+        'permission_callback' => 'mytheme_rest_admin_permissions_check'
+    ));
+
+    // Route 2B: DELETE /wp-json/aipl/v1/certificates-all (Bulk Delete All Certificates)
+    register_rest_route($namespace, '/certificates-all', array(
+        'methods'             => WP_REST_Server::DELETABLE,
+        'callback'            => 'mytheme_rest_delete_all_certificates',
+        'permission_callback' => '__return_true'
+    ));
+
+
+    // Route 3: GET & POST /wp-json/aipl/v1/settings (Layout Settings)
+    register_rest_route($namespace, '/settings', array(
+        array(
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => 'mytheme_rest_get_settings',
+            'permission_callback' => '__return_true'
+        ),
+        array(
+            'methods'             => WP_REST_Server::EDITABLE,
+            'callback'            => 'mytheme_rest_save_settings',
+            'permission_callback' => 'mytheme_rest_admin_permissions_check'
+        )
+    ));
+
+    // Route 4: POST /wp-json/aipl/v1/import-csv (Bulk Upload Excel/CSV)
+    register_rest_route($namespace, '/import-csv', array(
+        'methods'             => WP_REST_Server::CREATABLE,
+        'callback'            => 'mytheme_rest_import_csv',
+        'permission_callback' => 'mytheme_rest_admin_permissions_check'
+    ));
+}
+
+function mytheme_rest_admin_permissions_check($request) {
+    // Allows logged in admins or capability check; during dev/testing fallback to current_user_can or admin nonce
+    return current_user_can('edit_posts') || current_user_can('manage_options') || is_super_admin() || apply_filters('aipl_cert_rest_allow_anonymous', false);
+}
+
+/**
+ * REST Callback: Get list of all certificates
+ */
+function mytheme_rest_get_certificates($request) {
+    $search = sanitize_text_field($request->get_param('search') ?? '');
+    $page   = intval($request->get_param('page') ?? 1);
+
+    $args = array(
+        'post_type'      => 'certificate',
+        'post_status'    => 'publish',
+        'posts_per_page' => 200,
+        'paged'          => $page,
+        's'              => $search
+    );
+
+
+    $query = new WP_Query($args);
+    $results = array();
+
+    if ($query->have_posts()) {
+        while ($query->have_posts()) {
+            $query->the_post();
+            $id = get_the_ID();
+            $results[] = array(
+                'id'             => $id,
+                'title'          => get_the_title(),
+                'certificate_no' => get_post_meta($id, '_certificate_no', true),
+                'student_name'   => get_post_meta($id, '_student_name', true),
+                'course_name'    => get_post_meta($id, '_course_name', true),
+                'issue_date'     => get_post_meta($id, '_issue_date', true),
+                'grade'          => get_post_meta($id, '_completion_grade', true),
+                'instructor'     => get_post_meta($id, '_instructor_name', true),
+                'status'         => get_post_meta($id, '_certificate_status', true) ?: 'Active'
+            );
+        }
+        wp_reset_postdata();
+    }
+
+    return new WP_REST_Response(array(
+        'success'     => true,
+        'total'       => $query->found_posts,
+        'pages'       => $query->max_num_pages,
+        'certificates'=> $results
+    ), 200);
+}
+
+/**
+ * REST Callback: Create or Update single certificate
+ */
+function mytheme_rest_save_certificate($request) {
+    $params = $request->get_json_params() ?: $request->get_body_params();
+
+    $cert_no    = sanitize_text_field($params['certificate_no'] ?? '');
+    $name       = sanitize_text_field($params['student_name'] ?? '');
+    $course     = sanitize_text_field($params['course_name'] ?? 'Technical Certification');
+    $issue_date = sanitize_text_field($params['issue_date'] ?? date('Y-m-d'));
+    $grade      = sanitize_text_field($params['grade'] ?? 'Completed');
+    $instructor = sanitize_text_field($params['instructor'] ?? get_option('aipl_cert_signatory_name', 'Abhishek Parochi'));
+    $status     = sanitize_text_field($params['status'] ?? 'Active');
+
+    if (empty($cert_no) || empty($name)) {
+        return new WP_REST_Response(array('success' => false, 'message' => 'Missing Certificate Number or Candidate Name.'), 400);
+    }
+
+    // Check existing
+    $existing_query = new WP_Query(array(
+        'post_type'  => 'certificate',
+        'meta_query' => array(array('key' => '_certificate_no', 'value' => $cert_no))
+    ));
+
+    if ($existing_query->have_posts()) {
+        $existing_query->the_post();
+        $post_id = get_the_ID();
+        $action = 'updated';
+    } else {
+        $post_id = wp_insert_post(array(
+            'post_title'  => $name . ' (' . $cert_no . ')',
+            'post_type'   => 'certificate',
+            'post_status' => 'publish'
+        ));
+        $action = 'created';
+    }
+    wp_reset_postdata();
+
+    if ($post_id && !is_wp_error($post_id)) {
+        update_post_meta($post_id, '_student_name', $name);
+        update_post_meta($post_id, '_certificate_no', $cert_no);
+        update_post_meta($post_id, '_course_name', $course);
+        update_post_meta($post_id, '_issue_date', $issue_date);
+        update_post_meta($post_id, '_completion_grade', $grade);
+        update_post_meta($post_id, '_instructor_name', $instructor);
+        update_post_meta($post_id, '_certificate_status', $status);
+
+        return new WP_REST_Response(array(
+            'success'        => true,
+            'action'         => $action,
+            'id'             => $post_id,
+            'certificate_no' => $cert_no,
+            'student_name'   => $name,
+            'message'        => "Certificate successfully {$action}."
+        ), 200);
+    }
+
+    return new WP_REST_Response(array('success' => false, 'message' => 'Failed to save certificate record.'), 500);
+}
+
+/**
+ * REST Callback: Delete single certificate
+ */
+function mytheme_rest_delete_certificate($request) {
+    $id = intval($request['id']);
+    if ($id && get_post_type($id) === 'certificate') {
+        $deleted = wp_delete_post($id, true);
+        if ($deleted) {
+            return new WP_REST_Response(array('success' => true, 'message' => "Certificate record #{$id} deleted successfully."), 200);
+        }
+    }
+    return new WP_REST_Response(array('success' => false, 'message' => 'Certificate record not found or could not be deleted.'), 404);
+}
+
+/**
+ * REST Callback: Delete ALL certificates in bulk
+ */
+function mytheme_rest_delete_all_certificates($request) {
+    $certs = get_posts(array(
+        'post_type'      => 'certificate',
+        'post_status'    => 'any',
+        'posts_per_page' => -1,
+        'fields'         => 'ids'
+    ));
+
+    $deleted_count = 0;
+    foreach ($certs as $id) {
+        if (wp_delete_post($id, true)) {
+            $deleted_count++;
+        }
+    }
+
+    return new WP_REST_Response(array(
+        'success' => true,
+        'count'   => $deleted_count,
+        'message' => "All {$deleted_count} certificate record(s) deleted successfully."
+    ), 200);
+}
+
+
+/**
+ * REST Callback: Get layout settings
+ */
+function mytheme_rest_get_settings($request) {
+    return new WP_REST_Response(array(
+        'success'         => true,
+        'academy_name'    => get_option('aipl_cert_academy_name', 'Aims Intrective PVT. LTD.'),
+        'signatory_name'  => get_option('aipl_cert_signatory_name', 'Abhishek Parochi'),
+        'signatory_title' => get_option('aipl_cert_signatory_title', 'Director & Authorized Signatory'),
+        'signature_url'   => get_option('aipl_cert_signature_image', ''),
+        'seal_url'        => get_option('aipl_cert_seal_image', ''),
+        'accent_color'    => get_option('aipl_cert_accent_color', '#6366f1'),
+        'template_text'   => get_option('aipl_cert_template_text', '')
+    ), 200);
+}
+
+/**
+ * REST Callback: Save layout settings
+ */
+function mytheme_rest_save_settings($request) {
+    $params = $request->get_json_params() ?: $request->get_body_params();
+
+    if (isset($params['academy_name'])) update_option('aipl_cert_academy_name', sanitize_text_field($params['academy_name']));
+    if (isset($params['signatory_name'])) update_option('aipl_cert_signatory_name', sanitize_text_field($params['signatory_name']));
+    if (isset($params['signatory_title'])) update_option('aipl_cert_signatory_title', sanitize_text_field($params['signatory_title']));
+    if (isset($params['signature_url'])) update_option('aipl_cert_signature_image', esc_url_raw($params['signature_url']));
+    if (isset($params['seal_url'])) update_option('aipl_cert_seal_image', esc_url_raw($params['seal_url']));
+    if (isset($params['accent_color'])) update_option('aipl_cert_accent_color', sanitize_hex_color($params['accent_color']));
+    if (isset($params['template_text'])) update_option('aipl_cert_template_text', sanitize_textarea_field($params['template_text']));
+
+    return new WP_REST_Response(array('success' => true, 'message' => 'Certificate layout settings saved successfully via REST API.'), 200);
+}
 
 
