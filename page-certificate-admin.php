@@ -94,8 +94,33 @@ get_header();
                 if (isset($_POST['frontend_csv_import']) && isset($_FILES['frontend_csv_file'])) {
                     $nonce_ok = isset($_POST['frontend_import_nonce']) && wp_verify_nonce($_POST['frontend_import_nonce'], 'frontend_import_action');
                     if ($nonce_ok) {
-                        $import_course_input = isset($_POST['import_course_name']) ? sanitize_text_field($_POST['import_course_name']) : '';
-                        $import_batch_input  = isset($_POST['import_batch']) ? sanitize_text_field($_POST['import_batch']) : '';
+                        $import_course_input     = isset($_POST['import_course_name']) ? sanitize_text_field($_POST['import_course_name']) : '';
+                        $import_batch_input      = isset($_POST['import_batch']) ? sanitize_text_field($_POST['import_batch']) : '';
+                        $import_instructor_input = isset($_POST['import_instructor_name']) ? sanitize_text_field($_POST['import_instructor_name']) : '';
+                        $import_director_input   = isset($_POST['import_director_name']) ? sanitize_text_field($_POST['import_director_name']) : '';
+
+                        // Handle Signature Image upload or URL
+                        $signature_url_input = isset($_POST['import_signature_url']) ? esc_url_raw($_POST['import_signature_url']) : '';
+                        if (!empty($_FILES['import_signature_file']['name'])) {
+                            require_once(ABSPATH . 'wp-admin/includes/file.php');
+                            $uploadedfile = $_FILES['import_signature_file'];
+                            $movefile = wp_handle_upload($uploadedfile, array('test_form' => false));
+                            if ($movefile && !isset($movefile['error'])) {
+                                $signature_url_input = $movefile['url'];
+                            }
+                        }
+
+                        // Handle Seal Image upload or URL
+                        $seal_url_input = isset($_POST['import_seal_url']) ? esc_url_raw($_POST['import_seal_url']) : '';
+                        if (!empty($_FILES['import_seal_file']['name'])) {
+                            require_once(ABSPATH . 'wp-admin/includes/file.php');
+                            $uploadedfile = $_FILES['import_seal_file'];
+                            $movefile = wp_handle_upload($uploadedfile, array('test_form' => false));
+                            if ($movefile && !isset($movefile['error'])) {
+                                $seal_url_input = $movefile['url'];
+                            }
+                        }
+
                         $file = $_FILES['frontend_csv_file']['tmp_name'];
                         $ext  = strtolower(pathinfo($_FILES['frontend_csv_file']['name'], PATHINFO_EXTENSION));
                         $rows = array();
@@ -188,6 +213,7 @@ get_header();
                                 if (empty($crs) && !empty($import_course_input)) $crs = $import_course_input;
                                 if (empty($crs)) $crs=get_option('aipl_cert_default_course','Technical Certification Program');
                                 if (empty($btc) && !empty($import_batch_input)) $btc = $import_batch_input;
+                                if (empty($ins) && !empty($import_instructor_input)) $ins = $import_instructor_input;
                                 if (empty($idt)) $idt=date('Y-m-d');
                                 if (empty($grd)) $grd = (!empty($pct)) ? $pct : ((!empty($marks)) ? $marks.' Marks' : 'Completed');
                                 if (is_numeric($grd)) $grd = round(floatval($grd), 1) . '%';
@@ -205,6 +231,9 @@ get_header();
                                     update_post_meta($pid,'_issue_date',sanitize_text_field($idt));
                                     update_post_meta($pid,'_completion_grade',sanitize_text_field($grd));
                                     update_post_meta($pid,'_instructor_name',sanitize_text_field($ins));
+                                    if ($import_director_input) update_post_meta($pid,'_director_name',sanitize_text_field($import_director_input));
+                                    if ($signature_url_input) update_post_meta($pid,'_signature_url',esc_url_raw($signature_url_input));
+                                    if ($seal_url_input) update_post_meta($pid,'_seal_url',esc_url_raw($seal_url_input));
                                     update_post_meta($pid,'_certificate_status',sanitize_text_field($sts));
                                     if ($email) update_post_meta($pid,'_student_email',sanitize_email($email));
                                     if ($mobile) update_post_meta($pid,'_student_mobile',sanitize_text_field($mobile));
@@ -228,16 +257,45 @@ get_header();
                 <form id="bulkCsvForm" method="post" enctype="multipart/form-data">
                     <?php wp_nonce_field('frontend_import_action', 'frontend_import_nonce'); ?>
                     
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
-                        <div>
-                            <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8); font-weight: 600;">Course Name</label>
-                            <input type="text" name="import_course_name" id="importCourseName" placeholder="e.g. PCB Design & Embedded Systems" style="width: 100%; padding: 12px 14px; border-radius: 10px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; box-sizing: border-box;">
-                            <small style="color: rgba(255,255,255,0.4); font-size: 0.75rem; margin-top: 4px; display: block;">Default course name if not specified in spreadsheet.</small>
+                    <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 20px; margin-bottom: 25px;">
+                        <h4 style="margin: 0 0 15px; font-size: 1rem; color: #818cf8; display: flex; align-items: center; gap: 8px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                            Batch & Certificate Options (Optional)
+                        </h4>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                            <div>
+                                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Course Name</label>
+                                <input type="text" name="import_course_name" id="importCourseName" placeholder="e.g. PCB Design & Embedded Systems" style="width: 100%; padding: 10px 14px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; box-sizing: border-box;">
+                            </div>
+                            <div>
+                                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Batch Name / Code</label>
+                                <input type="text" name="import_batch" id="importBatch" placeholder="e.g. Batch 2026-A / Morning Batch" style="width: 100%; padding: 10px 14px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; box-sizing: border-box;">
+                            </div>
                         </div>
-                        <div>
-                            <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8); font-weight: 600;">Batch Name / Code</label>
-                            <input type="text" name="import_batch" id="importBatch" placeholder="e.g. Batch 2026-A / Morning Batch" style="width: 100%; padding: 12px 14px; border-radius: 10px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; box-sizing: border-box;">
-                            <small style="color: rgba(255,255,255,0.4); font-size: 0.75rem; margin-top: 4px; display: block;">Batch identification label for this bulk upload.</small>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                            <div>
+                                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Instructor Name</label>
+                                <input type="text" name="import_instructor_name" placeholder="e.g. Er. Rahul Verma / Abhishek Parochi" style="width: 100%; padding: 10px 14px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; box-sizing: border-box;">
+                            </div>
+                            <div>
+                                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Director Name</label>
+                                <input type="text" name="import_director_name" placeholder="e.g. Abhishek Parochi (Director)" style="width: 100%; padding: 10px 14px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; box-sizing: border-box;">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <div>
+                                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Signature Image (Upload or URL)</label>
+                                <input type="file" name="import_signature_file" accept="image/*" style="width: 100%; padding: 8px; border-radius: 8px; background: #000; border: 1px dashed rgba(255,255,255,0.2); color: #fff; box-sizing: border-box; font-size: 0.8rem; margin-bottom: 6px;">
+                                <input type="url" name="import_signature_url" placeholder="Or enter Signature Image URL..." style="width: 100%; padding: 8px 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; box-sizing: border-box; font-size: 0.8rem;">
+                            </div>
+                            <div>
+                                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Official Seal / Badge (Upload or URL)</label>
+                                <input type="file" name="import_seal_file" accept="image/*" style="width: 100%; padding: 8px; border-radius: 8px; background: #000; border: 1px dashed rgba(255,255,255,0.2); color: #fff; box-sizing: border-box; font-size: 0.8rem; margin-bottom: 6px;">
+                                <input type="url" name="import_seal_url" placeholder="Or enter Seal / Badge Image URL..." style="width: 100%; padding: 8px 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; box-sizing: border-box; font-size: 0.8rem;">
+                            </div>
                         </div>
                     </div>
 
@@ -337,6 +395,26 @@ get_header();
                     <input type="text" id="modalBatch" placeholder="e.g. Batch 2026-A" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
                 </div>
             </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Instructor Name</label>
+                    <input type="text" id="modalInstructor" placeholder="e.g. Er. Rahul Verma" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Director Name</label>
+                    <input type="text" id="modalDirector" placeholder="e.g. Abhishek Parochi (Director)" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Signature Image URL</label>
+                    <input type="url" id="modalSignatureUrl" placeholder="https://example.com/signature.png" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Seal / Badge Image URL</label>
+                    <input type="url" id="modalSealUrl" placeholder="https://example.com/seal.png" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+                </div>
+            </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
                 <div>
                     <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Issued Date</label>
@@ -407,6 +485,10 @@ function handleCreateCertificate(e) {
         student_name: document.getElementById('modalStudentName').value,
         course_name: document.getElementById('modalCourse').value,
         batch: document.getElementById('modalBatch').value,
+        instructor: document.getElementById('modalInstructor').value,
+        director: document.getElementById('modalDirector').value,
+        signature_url: document.getElementById('modalSignatureUrl').value,
+        seal_url: document.getElementById('modalSealUrl').value,
         issue_date: document.getElementById('modalIssueDate').value || new Date().toISOString().split('T')[0],
         grade: document.getElementById('modalGrade').value || 'Distinction',
         status: 'Active'

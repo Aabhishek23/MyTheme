@@ -3774,6 +3774,9 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
         $db_issue_date   = get_post_meta($post_id, '_issue_date', true);
         $db_grade        = get_post_meta($post_id, '_completion_grade', true);
         $db_instructor   = get_post_meta($post_id, '_instructor_name', true);
+        $db_director     = get_post_meta($post_id, '_director_name', true);
+        $db_signature    = get_post_meta($post_id, '_signature_url', true);
+        $db_seal         = get_post_meta($post_id, '_seal_url', true);
         $db_status       = get_post_meta($post_id, '_certificate_status', true) ?: 'Active';
 
         wp_reset_postdata();
@@ -3790,10 +3793,10 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
         $formatted_date = !empty($db_issue_date) ? date('F j, Y', strtotime($db_issue_date)) : 'N/A';
 
         $academy_name    = get_option('aipl_cert_academy_name', 'Aims Intrective PVT. LTD.');
-        $signatory_name  = $db_instructor ?: get_option('aipl_cert_signatory_name', 'Abhishek Parochi');
-        $signatory_title = get_option('aipl_cert_signatory_title', 'Director & Lead Instructor');
-        $signature_img   = get_option('aipl_cert_signature_image', '');
-        $seal_img        = get_option('aipl_cert_seal_image', '');
+        $signatory_name  = !empty($db_director) ? $db_director : ($db_instructor ?: get_option('aipl_cert_signatory_name', 'Abhishek Parochi'));
+        $signatory_title = get_option('aipl_cert_signatory_title', 'Director & Authorized Signatory');
+        $signature_img   = !empty($db_signature) ? $db_signature : get_option('aipl_cert_signature_image', '');
+        $seal_img        = !empty($db_seal) ? $db_seal : get_option('aipl_cert_seal_image', '');
         $accent_color    = get_option('aipl_cert_accent_color', '#6366f1');
 
         return array(
@@ -3806,7 +3809,8 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
             'issue_date'       => $formatted_date,
             'raw_issue_date'   => $db_issue_date,
             'grade'            => $db_grade,
-            'instructor'       => $signatory_name,
+            'instructor'       => $db_instructor ?: $signatory_name,
+            'director'         => $signatory_name,
             'signatory_title'  => $signatory_title,
             'academy_name'     => $academy_name,
             'signature_url'    => $signature_img,
@@ -3961,6 +3965,9 @@ function mytheme_rest_get_certificates($request) {
                 'issue_date'     => get_post_meta($id, '_issue_date', true),
                 'grade'          => get_post_meta($id, '_completion_grade', true),
                 'instructor'     => get_post_meta($id, '_instructor_name', true),
+                'director'       => get_post_meta($id, '_director_name', true),
+                'signature_url'  => get_post_meta($id, '_signature_url', true),
+                'seal_url'       => get_post_meta($id, '_seal_url', true),
                 'status'         => get_post_meta($id, '_certificate_status', true) ?: 'Active'
             );
         }
@@ -3981,14 +3988,17 @@ function mytheme_rest_get_certificates($request) {
 function mytheme_rest_save_certificate($request) {
     $params = $request->get_json_params() ?: $request->get_body_params();
 
-    $cert_no    = sanitize_text_field($params['certificate_no'] ?? '');
-    $name       = sanitize_text_field($params['student_name'] ?? '');
-    $course     = sanitize_text_field($params['course_name'] ?? 'Technical Certification');
-    $batch      = sanitize_text_field($params['batch'] ?? '');
-    $issue_date = sanitize_text_field($params['issue_date'] ?? date('Y-m-d'));
-    $grade      = sanitize_text_field($params['grade'] ?? 'Completed');
-    $instructor = sanitize_text_field($params['instructor'] ?? get_option('aipl_cert_signatory_name', 'Abhishek Parochi'));
-    $status     = sanitize_text_field($params['status'] ?? 'Active');
+    $cert_no       = sanitize_text_field($params['certificate_no'] ?? '');
+    $name          = sanitize_text_field($params['student_name'] ?? '');
+    $course        = sanitize_text_field($params['course_name'] ?? 'Technical Certification');
+    $batch         = sanitize_text_field($params['batch'] ?? '');
+    $issue_date    = sanitize_text_field($params['issue_date'] ?? date('Y-m-d'));
+    $grade         = sanitize_text_field($params['grade'] ?? 'Completed');
+    $instructor    = sanitize_text_field($params['instructor'] ?? get_option('aipl_cert_signatory_name', 'Abhishek Parochi'));
+    $director      = sanitize_text_field($params['director'] ?? '');
+    $signature_url = esc_url_raw($params['signature_url'] ?? '');
+    $seal_url      = esc_url_raw($params['seal_url'] ?? '');
+    $status        = sanitize_text_field($params['status'] ?? 'Active');
 
     if (empty($cert_no) || empty($name)) {
         return new WP_REST_Response(array('success' => false, 'message' => 'Missing Certificate Number or Candidate Name.'), 400);
@@ -4022,6 +4032,9 @@ function mytheme_rest_save_certificate($request) {
         update_post_meta($post_id, '_issue_date', $issue_date);
         update_post_meta($post_id, '_completion_grade', $grade);
         update_post_meta($post_id, '_instructor_name', $instructor);
+        if ($director) update_post_meta($post_id, '_director_name', $director);
+        if ($signature_url) update_post_meta($post_id, '_signature_url', $signature_url);
+        if ($seal_url) update_post_meta($post_id, '_seal_url', $seal_url);
         update_post_meta($post_id, '_certificate_status', $status);
 
         return new WP_REST_Response(array(

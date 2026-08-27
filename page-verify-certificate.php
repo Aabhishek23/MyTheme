@@ -55,7 +55,9 @@ get_header();
             <div id="verifyMessage" style="display: none; margin-top: 20px; padding: 15px; border-radius: 12px; font-size: 0.95rem; text-align: center;"></div>
         </div>
 
-        <!-- Verified Certificate Display (Matching Sketch 1 Wireframe) -->
+<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+        <!-- Verified Certificate Display -->
         <div id="verifiedCertificateContainer" style="display: none;">
             <div style="text-align: center; margin-bottom: 25px;">
                 <span style="background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); color: #4ade80; padding: 8px 20px; border-radius: 30px; font-weight: 700; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 8px;">
@@ -64,85 +66,125 @@ get_header();
                 </span>
             </div>
 
-            <!-- Printable Certificate Canvas -->
-            <div id="printableCertificate" class="cert-canvas" style="background: #ffffff; color: #0f172a; padding: 50px; border-radius: 20px; border: 12px solid #1e293b; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); max-width: 850px; margin: 0 auto; font-family: 'Times New Roman', Georgia, serif;">
-                <!-- Decorative Inner Border -->
-                <div style="border: 2px solid #6366f1; padding: 35px; border-radius: 8px; position: relative;">
+            <!-- Printable Certificate Canvas (AIMS Interactive Pvt. Ltd. Official Format) -->
+            <div id="printableCertificate" class="cert-canvas" style="background: #fffefb; color: #1e293b; padding: 40px; border-radius: 4px; border: 4px solid #1e3a8a; outline: 2px solid #1e3a8a; outline-offset: -12px; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); max-width: 900px; margin: 0 auto; font-family: 'Montserrat', sans-serif;">
+                
+                <!-- Top Header: Logo (Left), Company Title (Center), Cert Code & Date (Right) -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #1e3a8a;">
                     
-                    <!-- Watermark Seal Background -->
-                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.04; pointer-events: none; text-align: center;">
-                        <svg width="300" height="300" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+                    <!-- Left: Logo & CIN -->
+                    <div style="width: 28%; text-align: left;">
+                        <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; margin-bottom: 4px; letter-spacing: 0.5px;">CIN : U72200MP2008PTC0214851</div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <svg width="45" height="45" viewBox="0 0 100 100" fill="none">
+                                <polygon points="50,10 90,90 10,90" fill="#dc2626" />
+                                <text x="50" y="70" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="middle">i</text>
+                            </svg>
+                        </div>
                     </div>
 
-                    <!-- Certificate Header -->
-                    <div style="text-align: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 25px; margin-bottom: 30px;">
-                        <h2 id="certAcademyTitle" style="font-size: 2.2rem; margin: 0 0 5px; color: #1e293b; letter-spacing: 2px; font-weight: 800; text-transform: uppercase;">
-                            AIPL TECH ACADEMY
-                        </h2>
-                        <p style="margin: 0; font-size: 1rem; color: #64748b; font-style: italic; letter-spacing: 1px;">
-                            An ISO Certified Premier Technical Training & Engineering Institute
+                    <!-- Center: Company Title & ISO Tagline -->
+                    <div style="width: 44%; text-align: center;">
+                        <h1 id="certAcademyTitle" style="font-family: 'Cinzel', serif; font-size: 1.7rem; font-weight: 900; color: #1e3a8a; margin: 0 0 4px; letter-spacing: 1px; text-transform: uppercase; line-height: 1.2;">
+                            AIMS INTERACTIVE PVT. LTD.
+                        </h1>
+                        <p style="margin: 0; font-size: 0.8rem; color: #92400e; font-weight: 700; letter-spacing: 1px;">
+                            AN ISO 9001 : 2008 Certified Enterprise
                         </p>
                     </div>
 
-                    <!-- Main Certificate Statement -->
-                    <div style="text-align: center; margin-bottom: 35px;">
-                        <p style="font-size: 1.15rem; color: #475569; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 3px;">
-                            This is to certify that
-                        </p>
+                    <!-- Right: Cert Serial No, Title, Date -->
+                    <div style="width: 28%; text-align: right; font-family: 'Times New Roman', Georgia, serif;">
+                        <div style="color: #991b1b; font-weight: 800; font-size: 1.15rem; margin-bottom: 2px;">
+                            Nº <span id="certCode">002447</span>
+                        </div>
+                        <div style="font-family: 'Cinzel', serif; font-weight: 800; font-size: 1.1rem; color: #1e3a8a; letter-spacing: 2px; margin-bottom: 4px;">
+                            CERTIFICATE
+                        </div>
+                        <div style="font-size: 0.85rem; color: #475569;">
+                            Issued on : <strong id="certIssueDate" style="border-bottom: 1px solid #1e293b; padding-bottom: 1px; color: #0f172a;">[Date]</strong>
+                        </div>
+                    </div>
+                </div>
 
-                        <h3 id="certRecipientName" style="font-size: 2.6rem; color: #6366f1; margin: 0 0 15px; font-weight: 900; font-family: system-ui, sans-serif; text-decoration: underline; text-underline-offset: 8px;">
-                            [Student Name]
-                        </h3>
+                <!-- Statement & Body -->
+                <div style="text-align: center; padding: 10px 20px 20px;">
+                    <p style="font-size: 1.1rem; color: #334155; margin-bottom: 20px; font-style: italic; font-family: 'Georgia', serif;">
+                        This is to certify that
+                    </p>
 
-                        <p style="font-size: 1.1rem; color: #334155; line-height: 1.8; max-width: 650px; margin: 0 auto 20px;">
-                            has successfully completed the comprehensive technical course & training program in
-                        </p>
+                    <div id="certRecipientName" style="font-family: 'Alex Brush', 'Great Vibes', cursive; font-size: 3.2rem; color: #0f172a; margin: 0 auto 15px; padding: 0 20px 5px; border-bottom: 1.5px dashed #94a3b8; display: inline-block; min-width: 320px; line-height: 1.1;">
+                        [Student Name]
+                    </div>
 
-                        <h4 id="certCourseTitle" style="font-size: 1.8rem; color: #0f172a; margin: 0 0 15px; font-weight: 800; font-family: system-ui, sans-serif;">
+                    <div style="font-size: 1.05rem; color: #1e293b; line-height: 2.2; margin-bottom: 15px;">
+                        successfully completed his / her 
+                        <span id="certDuration" style="font-weight: 800; font-size: 1.2rem; border-bottom: 1.5px solid #0f172a; padding: 0 15px; margin: 0 4px; display: inline-block; min-width: 40px; color: #0f172a;">2</span> 
+                        weeks training on
+                        <div id="certCourseTitle" style="font-family: 'Cinzel', Georgia, serif; font-size: 1.5rem; font-weight: 800; color: #1e3a8a; margin: 10px 0; letter-spacing: 0.5px;">
                             [Course Name]
-                        </h4>
+                        </div>
+                    </div>
 
-                        <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
-                            <div style="display: inline-block; background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 24px; border-radius: 30px; font-size: 0.95rem; color: #475569; font-family: system-ui, sans-serif;">
-                                Grade / Distinction: <strong id="certGrade" style="color: #16a34a;">Distinction</strong>
-                            </div>
-                            <div id="certBatchWrapper" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 24px; border-radius: 30px; font-size: 0.95rem; color: #475569; font-family: system-ui, sans-serif;">
-                                Batch: <strong id="certBatch" style="color: #6366f1;">—</strong>
+                    <p style="font-size: 0.98rem; color: #334155; line-height: 1.7; max-width: 750px; margin: 0 auto 10px;">
+                        During this tenure his/her contribution towards the training was found to be satisfactory.
+                    </p>
+
+                    <p style="font-size: 1rem; color: #1e3a8a; font-weight: 700; font-style: italic; margin: 0;">
+                        AIMS Interactive wishes All the Best for his/her bright future.
+                    </p>
+                </div>
+
+                <!-- Bottom Footer: Left Signature (Tech Assistant), Center Stamp, Right Signature (Director) -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 25px; padding-top: 15px; position: relative;">
+                    
+                    <!-- Left: Tech. Assistant -->
+                    <div style="width: 30%; text-align: center;">
+                        <div id="signatureImgContainer" style="height: 50px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 5px;">
+                            <span style="font-family: 'Alex Brush', cursive; font-size: 2.2rem; color: #0f172a; transform: rotate(-3deg);">Abhishek</span>
+                        </div>
+                        <div style="border-top: 1.5px solid #1e293b; padding-top: 5px; width: 180px; margin: 0 auto;">
+                            <strong id="certInstructorName" style="display: block; font-size: 0.9rem; color: #0f172a; font-weight: 700;">Tech. Assistant</strong>
+                            <span style="font-size: 0.78rem; color: #64748b;">AIMS Interactive Pvt. Ltd.</span>
+                        </div>
+                    </div>
+
+                    <!-- Center: Official Circular Blue Ink Rubber Stamp -->
+                    <div style="width: 40%; text-align: center;">
+                        <div id="sealBadge" style="width: 105px; height: 105px; margin: 0 auto; border: 3px double #1d4ed8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #1d4ed8; font-weight: 800; font-size: 0.65rem; text-transform: uppercase; padding: 4px; box-shadow: inset 0 0 0 2px #1d4ed8, 0 4px 10px rgba(29, 78, 216, 0.15); transform: rotate(-5deg); position: relative; background: rgba(239, 246, 255, 0.4);">
+                            <div style="width: 100%; height: 100%; border: 1.5px solid #1d4ed8; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
+                                <svg width="100%" height="100%" viewBox="0 0 100 100" style="position: absolute; inset: 0;">
+                                    <path id="circlePath" d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0" fill="none" />
+                                    <text font-size="8.5" font-weight="bold" fill="#1d4ed8" letter-spacing="1">
+                                        <textPath href="#circlePath" startOffset="50%" text-anchor="middle">
+                                            AIMS INTERACTIVE PVT. LTD.
+                                        </textPath>
+                                    </text>
+                                </svg>
+                                <div style="font-size: 1.2rem; line-height: 1;">✦</div>
+                                <div style="font-size: 0.6rem; font-weight: 900; letter-spacing: 0.5px;">SEAL</div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Footer Details & Signatures -->
-                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 40px; border-top: 1px solid #f1f5f9; padding-top: 25px; font-family: system-ui, sans-serif;">
-                        
-                        <!-- Left: Issue Date & Certificate ID -->
-                        <div style="text-align: left;">
-                            <p style="margin: 0 0 4px; font-size: 0.85rem; color: #64748b;">Issued Date: <strong id="certIssueDate" style="color: #0f172a;">[Date]</strong></p>
-                            <p style="margin: 0; font-size: 0.85rem; color: #64748b;">Certificate No: <strong id="certCode" style="color: #6366f1;">[Code]</strong></p>
+                    <!-- Right: Director -->
+                    <div style="width: 30%; text-align: center;">
+                        <div id="directorSigContainer" style="height: 50px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 5px;">
+                            <span style="font-family: 'Alex Brush', cursive; font-size: 2.2rem; color: #0f172a; transform: rotate(-2deg);">Director Sign</span>
                         </div>
-
-                        <!-- Center: Verified Badge Seal (Sketch 1) -->
-                        <div style="text-align: center;">
-                            <div id="sealBadge" style="width: 80px; height: 80px; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; color: #fff; box-shadow: 0 10px 15px -3px rgba(34, 197, 94, 0.4); border: 4px solid #fff;">
-                                <svg width="45" height="45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                            </div>
-                            <span style="font-size: 0.75rem; font-weight: 800; color: #16a34a; text-transform: uppercase; letter-spacing: 1px; display: block; margin-top: 6px;">Verified Seal</span>
+                        <div style="border-top: 1.5px solid #1e293b; padding-top: 5px; width: 180px; margin: 0 auto;">
+                            <strong id="certDirectorName" style="display: block; font-size: 0.9rem; color: #0f172a; font-weight: 700;">Director</strong>
+                            <span style="font-size: 0.78rem; color: #64748b;">AIMS Interactive Pvt. Ltd.</span>
                         </div>
-
-                        <!-- Right: Signature -->
-                        <div style="text-align: right;">
-                            <div id="signatureImgContainer" style="height: 45px; margin-bottom: 5px;">
-                                <span style="font-family: 'Brush Script MT', cursive, sans-serif; font-size: 1.8rem; color: #1e293b;">Abhishek Parochi</span>
-                            </div>
-                            <div style="border-top: 1.5px solid #0f172a; padding-top: 4px; width: 180px; margin-left: auto;">
-                                <strong id="certSignatoryName" style="display: block; font-size: 0.9rem; color: #0f172a;">Abhishek Parochi</strong>
-                                <span id="certSignatoryTitle" style="font-size: 0.75rem; color: #64748b; display: block;">Director \& Authorized Signatory</span>
-                            </div>
-                        </div>
-
                     </div>
 
                 </div>
+
+                <!-- Bottom Verification Note (With www.aimsint.in) -->
+                <div style="margin-top: 25px; border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 0.72rem; color: #64748b; text-align: center; letter-spacing: 0.2px;">
+                    *Authenticity of this certificate can be verified at Head Office : AIMS Interactive Pvt. Ltd., Wright Town, Jabalpur Ph. : 0761-4045674 <strong style="color: #1e3a8a;">www.aimsint.in</strong>
+                </div>
+
             </div>
 
             <!-- Action Buttons: Print, Download & Share -->
@@ -168,7 +210,7 @@ get_header();
     .main-header, footer, .cert-search-card, #verifyBtn, .header-right-actions, button { display: none !important; }
     #verifiedCertificateContainer, #printableCertificate, #printableCertificate * { visibility: visible; }
     #verifiedCertificateContainer { position: absolute; left: 0; top: 0; width: 100%; }
-    #printableCertificate { box-shadow: none !important; border: 4px solid #000 !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; }
+    #printableCertificate { box-shadow: none !important; border: 3px solid #1e3a8a !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; }
 }
 </style>
 
@@ -210,27 +252,28 @@ function runCertificateVerification() {
 
         if (data.success && data.data.verified) {
             const cert = data.data;
-            document.getElementById('certAcademyTitle').innerText = cert.academy_name;
+            if (cert.academy_name) document.getElementById('certAcademyTitle').innerText = cert.academy_name;
             document.getElementById('certRecipientName').innerText = cert.student_name;
             document.getElementById('certCourseTitle').innerText = cert.course_name;
-            document.getElementById('certGrade').innerText = cert.grade || 'Completed';
-            if (cert.batch) {
-                document.getElementById('certBatchWrapper').style.display = 'inline-block';
-                document.getElementById('certBatch').innerText = cert.batch;
-            } else {
-                document.getElementById('certBatchWrapper').style.display = 'none';
-            }
             document.getElementById('certIssueDate').innerText = cert.issue_date;
             document.getElementById('certCode').innerText = cert.certificate_no;
-            document.getElementById('certSignatoryName').innerText = cert.instructor;
-            document.getElementById('certSignatoryTitle').innerText = cert.signatory_title;
 
-            if (cert.signature_url) {
-                document.getElementById('signatureImgContainer').innerHTML = `<img src="${cert.signature_url}" style="max-height: 45px; object-fit: contain;">`;
+            // Duration check from grade or fallback
+            if (cert.grade) {
+                const num = cert.grade.replace(/[^0-9]/g, '');
+                if (num) document.getElementById('certDuration').innerText = num;
             }
 
+            // Instructor & Director Names
+            if (cert.instructor) document.getElementById('certInstructorName').innerText = cert.instructor;
+            if (cert.director) document.getElementById('certDirectorName').innerText = cert.director;
+
+            // Signature & Seal Image Overrides
+            if (cert.signature_url) {
+                document.getElementById('signatureImgContainer').innerHTML = `<img src="${cert.signature_url}" style="max-height: 50px; object-fit: contain;">`;
+            }
             if (cert.seal_url) {
-                document.getElementById('sealBadge').innerHTML = `<img src="${cert.seal_url}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
+                document.getElementById('sealBadge').innerHTML = `<img src="${cert.seal_url}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%;">`;
             }
 
             container.style.display = 'block';
