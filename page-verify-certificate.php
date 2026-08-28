@@ -55,7 +55,7 @@ get_header();
             <div id="verifyMessage" style="display: none; margin-top: 20px; padding: 15px; border-radius: 12px; font-size: 0.95rem; text-align: center;"></div>
         </div>
 
-<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=Noto+Serif:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -68,114 +68,144 @@ get_header();
                 </span>
             </div>
 
-            <!-- Printable Certificate Canvas (AIMS Interactive Pvt. Ltd. Official Format: 2048px x 1447px | Aspect Ratio ~ 1.416:1) -->
-            <!-- Printable Certificate Canvas (AIMS Interactive Pvt. Ltd. Official Format: 2048px x 1447px | Aspect Ratio ~ 1.416:1) -->
-            <div id="printableCertificate" class="cert-canvas" style="background: #fffefb; color: #1e293b; padding: 25px 40px; border-radius: 4px; border: 4px solid #1e3a8a; outline: 2px solid #1e3a8a; outline-offset: -12px; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); width: 100%; max-width: 1024px; aspect-ratio: 2048 / 1447; margin: 0 auto; font-family: 'Montserrat', sans-serif; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+            <!-- Printable Certificate Canvas (Matching AIMS Certificate.svg: 1040px x 740px | Aspect Ratio ~ 1.405:1) -->
+            <div id="printableCertificate" class="cert-canvas" style="background: #ffffff; color: #1a202c; padding: 12px; border: 2px solid #c0392b; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); width: 100%; max-width: 1040px; aspect-ratio: 1040 / 740; margin: 0 auto; font-family: 'Source Sans 3', sans-serif; box-sizing: border-box;">
                 
-                <!-- Top Header: Logo (Left), Company Title (Center), Cert Code & Date (Right) -->
-                <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 2px solid #1e3a8a;">
+                <!-- Inner Blue Border Frame (Thick 12px Solid #1a5276) -->
+                <div style="border: 12px solid #1a5276; width: 100%; height: 100%; box-sizing: border-box; padding: 15px 30px 10px 30px; display: flex; flex-direction: column; justify-content: space-between; position: relative; background: #ffffff;">
                     
-                    <!-- Left: Logo & CIN -->
-                    <div style="width: 30%; text-align: left;">
-                        <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; margin-bottom: 4px; letter-spacing: 0.5px;">CIN : U72200MP2008PTC0214851</div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <svg width="42" height="42" viewBox="0 0 100 100" fill="none">
-                                <polygon points="50,10 90,90 10,90" fill="#dc2626" />
-                                <text x="50" y="70" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="middle">i</text>
-                            </svg>
+                    <!-- Header Row (Top Aligned to 15px below blue border) -->
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        
+                        <!-- Left Header Group: Logo, CIN, Vertical Line, Company Name & ISO -->
+                        <div style="display: flex; align-items: flex-start; gap: 14px;">
+                            
+                            <!-- Logo Column (Red Triangle Logo & CIN below) -->
+                            <div style="display: flex; flex-direction: column; align-items: center; width: 100px;">
+                                <!-- Red Triangle Logo (Exact Penpot SVG Specs: x=52..152, y=35..125, height=90px) -->
+                                <svg width="100" height="85" viewBox="0 0 100 90" fill="none">
+                                    <polygon points="50,5 95,85 5,85" fill="#c0392b" />
+                                    <rect x="47" y="38" width="6" height="32" fill="#ffffff" rx="1" />
+                                    <polygon points="50,30 47,37 53,37" fill="#ffffff" />
+                                </svg>
+                                <!-- CIN text centered directly underneath triangle -->
+                                <div style="font-size: 0.52rem; color: #777777; white-space: nowrap; margin-top: 1px; font-family: 'Source Sans 3', sans-serif; text-align: center;">
+                                    CIN: U73200MP2009PTC021093
+                                </div>
+                            </div>
+
+                            <!-- Vertical Divider Line (height 90px matching Penpot SVG x=160, y=35..125) -->
+                            <div style="width: 2px; height: 90px; background: #1a5276; margin-top: 0; flex-shrink: 0;"></div>
+
+                            <!-- Title Text Column: AIMS (48px / 2.8rem, Blue #1a5276) & INTERACTIVE PVT. LTD. (36px / 2.1rem, #cf7822) -->
+                            <div style="display: flex; flex-direction: column; justify-content: flex-start; text-align: left;">
+                                <h1 id="certAcademyTitle" style="font-family: 'Noto Serif', serif; font-size: 2.8rem; font-weight: 400; color: #1a5276; margin: 0; line-height: 0.95; letter-spacing: 0.5px;">
+                                    AIMS
+                                </h1>
+                                <div style="font-family: 'Noto Serif', serif; font-size: 2.1rem; font-weight: 400; color: #cf7822; margin-top: 2px; line-height: 1.05; letter-spacing: 0.5px;">
+                                    INTERACTIVE PVT. LTD.
+                                </div>
+                                <div style="font-family: 'Source Sans 3', sans-serif; font-size: 0.68rem; color: #555555; margin-top: 4px; font-weight: 400;">
+                                    AN ISO 9001 : 2008 Certified Enterprise
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Header: Cert No (24px, #830000 with *), CERTIFICATE (36px, #4c4c4c, regular weight), Issued Date (16px, italic) -->
+                        <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end;">
+                            <div style="color: #830000; font-weight: 400; font-size: 1.4rem; margin-bottom: 2px; font-family: 'Noto Serif', serif; line-height: 0.95;">
+                                Nº <span id="certCode">002447</span>*
+                            </div>
+                            <div style="font-family: 'Noto Serif', serif; font-weight: 400; font-size: 2.1rem; color: #4c4c4c; letter-spacing: 1px; margin-bottom: 3px; line-height: 1.05;">
+                                CERTIFICATE
+                            </div>
+                            <div style="font-family: 'IBM Plex Serif', serif; font-size: 0.95rem; color: #4c4c4c; font-style: italic; font-weight: 400; line-height: 1;">
+                                Issued on : <span id="certIssueDate" style="font-style: italic; font-weight: 400; color: #4c4c4c;">August 21, 2026</span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Center: Company Title & ISO Tagline -->
-                    <div style="width: 40%; text-align: center;">
-                        <h1 id="certAcademyTitle" style="font-family: 'Cinzel', serif; font-size: 1.65rem; font-weight: 900; color: #1e3a8a; margin: 0 0 4px; letter-spacing: 1px; text-transform: uppercase; line-height: 1.2;">
-                            AIMS INTERACTIVE PVT. LTD.
-                        </h1>
-                        <p style="margin: 0; font-size: 0.78rem; color: #92400e; font-weight: 700; letter-spacing: 1px;">
-                            AN ISO 9001 : 2008 Certified Enterprise
+                    <!-- Body Content -->
+                    <div style="padding: 5px 0;">
+                        <p style="font-size: 0.98rem; color: #222222; margin: 0 0 6px; font-family: 'Source Sans 3', sans-serif;">
+                            This is to certify that
+                        </p>
+
+                        <!-- Student Name with Underline -->
+                        <div style="margin-bottom: 10px;">
+                            <div id="certRecipientName" style="font-family: 'Cormorant Garamond', 'Alex Brush', serif; font-size: 2.4rem; color: #1a1a1a; font-weight: 700; line-height: 1.1; display: inline-block;">
+                                [Student Name]
+                            </div>
+                            <div style="height: 1.5px; background: #1a1a1a; width: 60%; max-width: 450px; margin-top: 2px;"></div>
+                        </div>
+
+                        <!-- Training Wording -->
+                        <div style="font-size: 0.92rem; color: #222222; margin-bottom: 10px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+                            <span>successfully completed his / her</span>
+                            <div style="text-align: center; display: inline-block;">
+                                <span id="certDuration" style="font-family: 'Noto Serif', serif; font-size: 1.3rem; font-weight: 700; color: #222222; padding: 0 10px;">2</span>
+                                <div style="height: 1px; background: #1a1a1a; width: 60px; margin: 0 auto;"></div>
+                            </div>
+                            <span>weeks training on</span>
+                        </div>
+
+                        <!-- Course Title with Underline -->
+                        <div style="margin-bottom: 12px;">
+                            <div id="certCourseTitle" style="font-family: 'Noto Serif', serif; font-size: 1.65rem; font-weight: 700; color: #1a1a1a; letter-spacing: 0.2px;">
+                                [Course Name]
+                            </div>
+                            <div style="height: 1.5px; background: #1a1a1a; width: 85%; max-width: 650px; margin-top: 4px;"></div>
+                        </div>
+
+                        <p style="font-size: 0.88rem; color: #333333; margin: 0 0 8px;">
+                            During this tenure his/ her contribution towards the training was found to be satisfactory.
+                        </p>
+
+                        <!-- Centered Wish Statement -->
+                        <p style="font-size: 0.9rem; color: #333333; margin: 10px 0 0; text-align: center; font-family: 'Source Sans 3', sans-serif;">
+                            AIMS Interactive wishes All the Best for his/her bright future.
                         </p>
                     </div>
 
-                    <!-- Right: Cert Serial No, Title, Date -->
-                    <div style="width: 30%; text-align: right; font-family: 'Times New Roman', Georgia, serif;">
-                        <div style="color: #991b1b; font-weight: 800; font-size: 1.15rem; margin-bottom: 2px;">
-                            Nº <span id="certCode">002447</span>
+                    <!-- Footer Signatures & Verification Note -->
+                    <div>
+                        <!-- Signatures Row -->
+                        <div style="display: flex; justify-content: space-between; align-items: flex-end; padding: 0 15px; margin-bottom: 10px;">
+                            
+                            <!-- Left: Tech Assistant -->
+                            <div style="text-align: center; width: 200px;">
+                                <div id="signatureImgContainer" style="height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+                                    <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #1a1a1a; transform: rotate(-3deg);">Abhishek</span>
+                                </div>
+                                <div style="height: 1.5px; background: #1a1a1a; width: 100%; margin-bottom: 4px;"></div>
+                                <strong id="certInstructorName" style="display: block; font-family: 'IBM Plex Serif', serif; font-size: 0.92rem; color: #535353; font-weight: 400;">Tech. Assistant</strong>
+                                <span style="font-family: 'IBM Plex Serif', serif; font-size: 0.7rem; color: #555555; font-style: italic; display: block;">AIMS Interactive Pvt. Ltd.</span>
+                            </div>
+
+                            <!-- Right: Director -->
+                            <div style="text-align: center; width: 200px;">
+                                <div id="directorSigContainer" style="height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+                                    <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #1a1a1a; transform: rotate(-2deg);">Director Sign</span>
+                                </div>
+                                <div style="height: 1.5px; background: #1a1a1a; width: 100%; margin-bottom: 4px;"></div>
+                                <strong id="certDirectorName" style="display: block; font-family: 'IBM Plex Serif', serif; font-size: 0.92rem; color: #535353; font-weight: 400;">Director</strong>
+                                <span style="font-family: 'IBM Plex Serif', serif; font-size: 0.7rem; color: #555555; font-style: italic; display: block;">AIMS Interactive Pvt. Ltd.</span>
+                            </div>
                         </div>
-                        <div style="font-family: 'Cinzel', serif; font-weight: 800; font-size: 1.1rem; color: #1e3a8a; letter-spacing: 2px; margin-bottom: 2px;">
-                            CERTIFICATE
-                        </div>
-                        <div style="font-size: 0.85rem; color: #475569;">
-                            Issued on : <strong id="certIssueDate" style="border-bottom: 1px solid #1e293b; padding-bottom: 1px; color: #0f172a;">[Date]</strong>
+
+                        <!-- Bottom Verification Note (Aligned to bottom of inner blue frame) -->
+                        <div style="border-top: 1px solid #e0e0e0; padding-top: 6px; font-size: 0.65rem; color: #555555; text-align: center; line-height: 1.4; letter-spacing: 0.1px;">
+                            <div style="font-style: italic; margin-bottom: 1px;">
+                                *Authenticity of this certificate can be verified at our Head Office or online through <a href="https://www.aimsint.in" target="_blank" style="color: #1a5276; font-weight: 600; text-decoration: none;">www.aimsint.in</a>.
+                            </div>
+                            <div style="font-weight: 600; color: #333333;">
+                                Head Office: <strong>AIMS Interactive Pvt. Ltd.</strong>, Wright Town, Jabalpur <span style="color: #999999; margin: 0 4px;">|</span> Ph.: <strong>0761-4045674</strong>
+                            </div>
                         </div>
                     </div>
+
                 </div>
-
-                <!-- Statement & Body -->
-                <div style="text-align: center; padding: 10px 20px;">
-                    <p style="font-size: 1.05rem; color: #334155; margin-bottom: 10px; font-style: italic; font-family: 'Georgia', serif;">
-                        This is to certify that
-                    </p>
-
-                    <div id="certRecipientName" style="font-family: 'Alex Brush', 'Great Vibes', cursive; font-size: 3.3rem; color: #0f172a; margin: 0 auto 10px; padding: 0 25px 2px; border-bottom: 1.5px dashed #94a3b8; display: inline-block; min-width: 340px; line-height: 1.1;">
-                        [Student Name]
-                    </div>
-
-                    <div style="font-size: 1.02rem; color: #1e293b; line-height: 2; margin-bottom: 8px;">
-                        successfully completed his / her 
-                        <span id="certDuration" style="font-weight: 800; font-size: 1.15rem; border-bottom: 1.5px solid #0f172a; padding: 0 15px; margin: 0 4px; display: inline-block; min-width: 35px; color: #0f172a;">2</span> 
-                        weeks training on
-                        <div id="certCourseTitle" style="font-family: 'Cinzel', Georgia, serif; font-size: 1.45rem; font-weight: 800; color: #1e3a8a; margin: 6px 0; letter-spacing: 0.5px;">
-                            [Course Name]
-                        </div>
-                    </div>
-
-                    <p style="font-size: 0.95rem; color: #334155; line-height: 1.5; max-width: 780px; margin: 0 auto 6px;">
-                        During this tenure his/her contribution towards the training was found to be satisfactory.
-                    </p>
-
-                    <p style="font-size: 0.98rem; color: #1e3a8a; font-weight: 700; font-style: italic; margin: 0;">
-                        AIMS Interactive wishes All the Best for his/her bright future.
-                    </p>
-                </div>
-
-                <!-- Bottom Footer: Left Signature (Tech Assistant) & Right Signature (Director) -->
-                <div>
-                    <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative; padding: 0 35px;">
-                        
-                        <!-- Left: Tech. Assistant -->
-                        <div style="width: 40%; text-align: center;">
-                            <div id="signatureImgContainer" style="height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
-                                <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #0f172a; transform: rotate(-3deg);">Abhishek</span>
-                            </div>
-                            <div style="border-top: 1.5px solid #1e293b; padding-top: 4px; width: 190px; margin: 0 auto;">
-                                <strong id="certInstructorName" style="display: block; font-size: 0.88rem; color: #0f172a; font-weight: 700;">Tech. Assistant</strong>
-                                <span style="font-size: 0.75rem; color: #64748b;">AIMS Interactive Pvt. Ltd.</span>
-                            </div>
-                        </div>
-
-                        <!-- Right: Director -->
-                        <div style="width: 40%; text-align: center;">
-                            <div id="directorSigContainer" style="height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
-                                <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #0f172a; transform: rotate(-2deg);">Director Sign</span>
-                            </div>
-                            <div style="border-top: 1.5px solid #1e293b; padding-top: 4px; width: 190px; margin: 0 auto;">
-                                <strong id="certDirectorName" style="display: block; font-size: 0.88rem; color: #0f172a; font-weight: 700;">Director</strong>
-                                <span style="font-size: 0.75rem; color: #64748b;">AIMS Interactive Pvt. Ltd.</span>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Bottom Verification Note & Head Office Footer -->
-                    <div style="margin-top: 14px; border-top: 1px solid #cbd5e1; padding-top: 8px; font-size: 0.72rem; color: #475569; text-align: center; line-height: 1.5; letter-spacing: 0.2px;">
-                        <div style="font-style: italic; margin-bottom: 2px;">
-                            *Authenticity of this certificate can be verified at our Head Office or online through <a href="https://www.aimsint.in" target="_blank" style="color: #1e3a8a; font-weight: 700; text-decoration: none;">www.aimsint.in</a>.
-                        </div>
-                        <div style="font-weight: 600; color: #1e293b;">
-                            Head Office: <strong>AIMS Interactive Pvt. Ltd.</strong>, Wright Town, Jabalpur <span style="color: #94a3b8; margin: 0 4px;">|</span> Ph.: <strong>0761-4045674</strong>
-                        </div>
-                    </div>
-                </div>
+            </div>
 
             </div>
 
@@ -212,11 +242,12 @@ get_header();
     #verifiedCertificateContainer { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; }
     #printableCertificate { 
         box-shadow: none !important; 
-        border: 4px solid #1e3a8a !important; 
+        border: 6px solid #c0392b !important; 
         width: 100vw !important; 
-        height: calc(100vw * 1447 / 2048) !important;
+        height: calc(100vw * 740 / 1040) !important;
         max-width: 100vw !important; 
         margin: 0 !important; 
+        padding: 14px !important;
         box-sizing: border-box !important;
         page-break-inside: avoid;
     }
@@ -261,7 +292,9 @@ function runCertificateVerification() {
 
         if (data.success && data.data.verified) {
             const cert = data.data;
-            document.getElementById('certAcademyTitle').innerText = 'AIMS INTERACTIVE PVT. LTD.';
+            if (document.getElementById('certAcademyTitle')) {
+                document.getElementById('certAcademyTitle').innerText = 'AIMS';
+            }
             document.getElementById('certRecipientName').innerText = cert.student_name;
             document.getElementById('certCourseTitle').innerText = cert.course_name;
             document.getElementById('certIssueDate').innerText = cert.issue_date;
