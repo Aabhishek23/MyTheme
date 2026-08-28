@@ -69,16 +69,17 @@ get_header();
             </div>
 
             <!-- Printable Certificate Canvas (AIMS Interactive Pvt. Ltd. Official Format: 2048px x 1447px | Aspect Ratio ~ 1.416:1) -->
-            <div id="printableCertificate" class="cert-canvas" style="background: #fffefb; color: #1e293b; padding: 35px 45px; border-radius: 4px; border: 4px solid #1e3a8a; outline: 2px solid #1e3a8a; outline-offset: -12px; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); width: 100%; max-width: 1024px; aspect-ratio: 2048 / 1447; margin: 0 auto; font-family: 'Montserrat', sans-serif; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+            <!-- Printable Certificate Canvas (AIMS Interactive Pvt. Ltd. Official Format: 2048px x 1447px | Aspect Ratio ~ 1.416:1) -->
+            <div id="printableCertificate" class="cert-canvas" style="background: #fffefb; color: #1e293b; padding: 25px 40px; border-radius: 4px; border: 4px solid #1e3a8a; outline: 2px solid #1e3a8a; outline-offset: -12px; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); width: 100%; max-width: 1024px; aspect-ratio: 2048 / 1447; margin: 0 auto; font-family: 'Montserrat', sans-serif; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
                 
                 <!-- Top Header: Logo (Left), Company Title (Center), Cert Code & Date (Right) -->
-                <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 2px solid #1e3a8a;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 2px solid #1e3a8a;">
                     
                     <!-- Left: Logo & CIN -->
                     <div style="width: 30%; text-align: left;">
                         <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; margin-bottom: 4px; letter-spacing: 0.5px;">CIN : U72200MP2008PTC0214851</div>
                         <div style="display: flex; align-items: center; gap: 8px;">
-                            <svg width="45" height="45" viewBox="0 0 100 100" fill="none">
+                            <svg width="42" height="42" viewBox="0 0 100 100" fill="none">
                                 <polygon points="50,10 90,90 10,90" fill="#dc2626" />
                                 <text x="50" y="70" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="middle">i</text>
                             </svg>
@@ -110,25 +111,25 @@ get_header();
                 </div>
 
                 <!-- Statement & Body -->
-                <div style="text-align: center; padding: 15px 20px;">
-                    <p style="font-size: 1.05rem; color: #334155; margin-bottom: 12px; font-style: italic; font-family: 'Georgia', serif;">
+                <div style="text-align: center; padding: 10px 20px;">
+                    <p style="font-size: 1.05rem; color: #334155; margin-bottom: 10px; font-style: italic; font-family: 'Georgia', serif;">
                         This is to certify that
                     </p>
 
-                    <div id="certRecipientName" style="font-family: 'Alex Brush', 'Great Vibes', cursive; font-size: 3.4rem; color: #0f172a; margin: 0 auto 12px; padding: 0 25px 4px; border-bottom: 1.5px dashed #94a3b8; display: inline-block; min-width: 340px; line-height: 1.1;">
+                    <div id="certRecipientName" style="font-family: 'Alex Brush', 'Great Vibes', cursive; font-size: 3.3rem; color: #0f172a; margin: 0 auto 10px; padding: 0 25px 2px; border-bottom: 1.5px dashed #94a3b8; display: inline-block; min-width: 340px; line-height: 1.1;">
                         [Student Name]
                     </div>
 
-                    <div style="font-size: 1.02rem; color: #1e293b; line-height: 2; margin-bottom: 10px;">
+                    <div style="font-size: 1.02rem; color: #1e293b; line-height: 2; margin-bottom: 8px;">
                         successfully completed his / her 
                         <span id="certDuration" style="font-weight: 800; font-size: 1.15rem; border-bottom: 1.5px solid #0f172a; padding: 0 15px; margin: 0 4px; display: inline-block; min-width: 35px; color: #0f172a;">2</span> 
                         weeks training on
-                        <div id="certCourseTitle" style="font-family: 'Cinzel', Georgia, serif; font-size: 1.45rem; font-weight: 800; color: #1e3a8a; margin: 8px 0; letter-spacing: 0.5px;">
+                        <div id="certCourseTitle" style="font-family: 'Cinzel', Georgia, serif; font-size: 1.45rem; font-weight: 800; color: #1e3a8a; margin: 6px 0; letter-spacing: 0.5px;">
                             [Course Name]
                         </div>
                     </div>
 
-                    <p style="font-size: 0.95rem; color: #334155; line-height: 1.6; max-width: 780px; margin: 0 auto 8px;">
+                    <p style="font-size: 0.95rem; color: #334155; line-height: 1.5; max-width: 780px; margin: 0 auto 6px;">
                         During this tenure his/her contribution towards the training was found to be satisfactory.
                     </p>
 
@@ -139,11 +140,11 @@ get_header();
 
                 <!-- Bottom Footer: Left Signature (Tech Assistant) & Right Signature (Director) -->
                 <div>
-                    <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative; padding: 0 40px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative; padding: 0 35px;">
                         
                         <!-- Left: Tech. Assistant -->
                         <div style="width: 40%; text-align: center;">
-                            <div id="signatureImgContainer" style="height: 45px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+                            <div id="signatureImgContainer" style="height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
                                 <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #0f172a; transform: rotate(-3deg);">Abhishek</span>
                             </div>
                             <div style="border-top: 1.5px solid #1e293b; padding-top: 4px; width: 190px; margin: 0 auto;">
@@ -154,7 +155,7 @@ get_header();
 
                         <!-- Right: Director -->
                         <div style="width: 40%; text-align: center;">
-                            <div id="directorSigContainer" style="height: 45px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+                            <div id="directorSigContainer" style="height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
                                 <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #0f172a; transform: rotate(-2deg);">Director Sign</span>
                             </div>
                             <div style="border-top: 1.5px solid #1e293b; padding-top: 4px; width: 190px; margin: 0 auto;">
@@ -165,9 +166,14 @@ get_header();
 
                     </div>
 
-                    <!-- Bottom Verification Note (With www.aimsint.in) -->
-                    <div style="margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 0.7rem; color: #64748b; text-align: center; letter-spacing: 0.2px;">
-                        *Authenticity of this certificate can be verified at Head Office : AIMS Interactive Pvt. Ltd., Wright Town, Jabalpur Ph. : 0761-4045674 <strong style="color: #1e3a8a;">www.aimsint.in</strong>
+                    <!-- Bottom Verification Note & Head Office Footer -->
+                    <div style="margin-top: 14px; border-top: 1px solid #cbd5e1; padding-top: 8px; font-size: 0.72rem; color: #475569; text-align: center; line-height: 1.5; letter-spacing: 0.2px;">
+                        <div style="font-style: italic; margin-bottom: 2px;">
+                            *Authenticity of this certificate can be verified at our Head Office or online through <a href="https://www.aimsint.in" target="_blank" style="color: #1e3a8a; font-weight: 700; text-decoration: none;">www.aimsint.in</a>.
+                        </div>
+                        <div style="font-weight: 600; color: #1e293b;">
+                            Head Office: <strong>AIMS Interactive Pvt. Ltd.</strong>, Wright Town, Jabalpur <span style="color: #94a3b8; margin: 0 4px;">|</span> Ph.: <strong>0761-4045674</strong>
+                        </div>
                     </div>
                 </div>
 
