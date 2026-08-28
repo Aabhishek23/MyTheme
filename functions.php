@@ -3790,9 +3790,27 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
             return array('success' => false, 'message' => 'Certificate number exists, but candidate name does not match our records.');
         }
 
-        $formatted_date = !empty($db_issue_date) ? date('F j, Y', strtotime($db_issue_date)) : 'N/A';
+        $formatted_date = 'N/A';
+        if (!empty($db_issue_date)) {
+            $ts = false;
+            $clean_date = trim($db_issue_date);
+            if (is_numeric($clean_date) && (int)$clean_date > 30000 && (int)$clean_date < 100000) {
+                $ts = ((int)$clean_date - 25569) * 86400;
+            } elseif (preg_match('/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/', $clean_date, $m)) {
+                $ts = mktime(0, 0, 0, (int)$m[2], (int)$m[1], (int)$m[3]);
+            } elseif (preg_match('/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/', $clean_date, $m)) {
+                $ts = mktime(0, 0, 0, (int)$m[2], (int)$m[3], (int)$m[1]);
+            } else {
+                $ts = strtotime($clean_date);
+            }
+            if ($ts !== false && $ts > 0) {
+                $formatted_date = date('F j, Y', $ts);
+            } else {
+                $formatted_date = esc_html($clean_date);
+            }
+        }
 
-        $academy_name    = get_option('aipl_cert_academy_name', 'Aims Intrective PVT. LTD.');
+        $academy_name    = get_option('aipl_cert_academy_name', 'AIMS INTERACTIVE PVT. LTD.');
         $signatory_name  = !empty($db_director) ? $db_director : ($db_instructor ?: get_option('aipl_cert_signatory_name', 'Abhishek Parochi'));
         $signatory_title = get_option('aipl_cert_signatory_title', 'Director & Authorized Signatory');
         $signature_img   = !empty($db_signature) ? $db_signature : get_option('aipl_cert_signature_image', '');

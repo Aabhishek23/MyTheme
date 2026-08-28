@@ -200,7 +200,8 @@ get_header();
                                 $gender=$gv(['Gender','gender']); $addr=$gv(['Address','address']);
                                 $fees=$gv(['FeesStatus','Fees Status','feesstatus']); $marks=$gv(['Marks','marks']);
                                 $pct=$gv(['Percentage','percentage']); $cno=$gv(['Certificate Number','CertificateNumber','Certificate No.','Certificate No','CertificateNo','certificatenumber','certificateno','certno','cert_no','code','id']);
-                                $crs=$gv(['CourseName','Course Name','coursename','course']); $idt=$gv(['IssueDate','Issue Date','issuedate']);
+                                $crs=$gv(['CourseName','Course Name','coursename','course']); 
+                                $idt=$gv(['IssueDate','Issue Date','issuedate','Date','date','DateOfIssue','Date of Issue','IssuedDate','Issued Date','DT','dt']);
                                 $btc=$gv(['BatchName','Batch Name','BatchNo','Batch No.','Batch','batch','batchname']);
                                 $grd=$gv(['Grade','grade','completiongrade']); $ins=$gv(['Instructor','instructor','Tech. Assitant','Tech Assitant']);
                                 $sts=$gv(['Status','status']);
@@ -214,7 +215,15 @@ get_header();
                                 if (empty($crs)) $crs=get_option('aipl_cert_default_course','Technical Certification Program');
                                 if (empty($btc) && !empty($import_batch_input)) $btc = $import_batch_input;
                                 if (empty($ins) && !empty($import_instructor_input)) $ins = $import_instructor_input;
-                                if (empty($idt)) $idt=date('Y-m-d');
+                                if (!empty($idt)) {
+                                    $idt = trim($idt);
+                                    if (is_numeric($idt) && (int)$idt > 30000 && (int)$idt < 100000) {
+                                        $idt = date('Y-m-d', ((int)$idt - 25569) * 86400);
+                                    } elseif (preg_match('/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/', $idt, $dm)) {
+                                        $idt = sprintf('%04d-%02d-%02d', (int)$dm[3], (int)$dm[2], (int)$dm[1]);
+                                    }
+                                }
+                                if (empty($idt) || $idt === '1970-01-01') $idt=date('Y-m-d');
                                 if (empty($grd)) $grd = (!empty($pct)) ? $pct : ((!empty($marks)) ? $marks.' Marks' : 'Completed');
                                 if (is_numeric($grd)) $grd = round(floatval($grd), 1) . '%';
                                 if (empty($ins)) $ins=get_option('aipl_cert_signatory_name','Abhishek Parochi');
