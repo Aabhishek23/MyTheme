@@ -3922,6 +3922,20 @@ function mytheme_register_certificate_rest_routes() {
         'permission_callback' => '__return_true'
     ));
 
+    // Route 2C: POST /wp-json/aipl/v1/certificates-by-batch (Delete by Batch Name)
+    register_rest_route($namespace, '/certificates-by-batch', array(
+        'methods'             => array('DELETE', 'POST'),
+        'callback'            => 'mytheme_rest_delete_certificates_by_batch',
+        'permission_callback' => '__return_true'
+    ));
+
+    // Route 2D: GET /wp-json/aipl/v1/batches (Get list of unique batch names)
+    register_rest_route($namespace, '/batches', array(
+        'methods'             => WP_REST_Server::READABLE,
+        'callback'            => 'mytheme_rest_get_batches',
+        'permission_callback' => '__return_true'
+    ));
+
 
     // Route 3: GET & POST /wp-json/aipl/v1/settings (Layout Settings)
     register_rest_route($namespace, '/settings', array(
@@ -4101,6 +4115,60 @@ function mytheme_rest_delete_all_certificates($request) {
         'success' => true,
         'count'   => $count,
         'message' => "All {$count} certificate record(s) deleted successfully."
+    ), 200);
+}
+
+/**
+ * REST Callback: Get list of unique batch names
+ */
+function mytheme_rest_get_batches($request) {
+    global $wpdb;
+    $batch_names = $wpdb->get_col(
+        "SELECT DISTINCT pm.meta_value
+         FROM {$wpdb->postmeta} pm
+         INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+         WHERE pm.meta_key = '_batch_name'
+           AND pm.meta_value != ''
+           AND p.post_type = 'certificate'
+           AND p.post_status = 'publish'
+         ORDER BY pm.meta_value ASC"
+    );
+    return new WP_REST_Response(array(
+        'success' => true,
+        'batches' => array_values($batch_names)
+    ), 200);
+}
+
+/**
+ * REST Callback: Delete certificates by batch name
+ */
+function mytheme_rest_delete_certificates_by_batch($request) {
+    $params     = $request->get_json_params() ?: $request->get_body_params();
+    $batch_name = sanitize_text_field($params['batch_name'] ?? '');
+
+    if (empty($batch_name)) {
+        return new WP_REST_Response(array('success' => false, 'message' => 'Batch name is required.'), 400);
+    }
+
+    $posts = get_posts(array(
+        'post_type'      => 'certificate',
+        'posts_per_page' => -1,
+        'meta_query'     => array(array(
+            'key'     => '_batch_name',
+            'value'   => $batch_name,
+            'compare' => '='
+        ))
+    ));
+
+    $count = count($posts);
+    foreach ($posts as $post) {
+        wp_delete_post($post->ID, true);
+    }
+
+    return new WP_REST_Response(array(
+        'success' => true,
+        'count'   => $count,
+        'message' => "Deleted {$count} certificate(s) from batch: {$batch_name}"
     ), 200);
 }
 

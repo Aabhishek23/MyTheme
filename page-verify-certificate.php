@@ -135,7 +135,7 @@ get_header();
 
                         <!-- Student Name with Underline -->
                         <div style="margin-bottom: 10px;">
-                            <div id="certRecipientName" style="font-family: 'Cormorant Garamond', 'Alex Brush', serif; font-size: 2.4rem; color: #1a1a1a; font-weight: 700; line-height: 1.1; display: inline-block;">
+                            <div id="certRecipientName" style="font-family: 'Cormorant Garamond', 'Alex Brush', serif; font-size: 2.4rem; color: #1a1a1a; font-weight: 700; line-height: 1.1; display: inline-block; text-transform: capitalize;">
                                 [Student Name]
                             </div>
                             <div style="height: 1.5px; background: #1a1a1a; width: 60%; max-width: 450px; margin-top: 2px;"></div>

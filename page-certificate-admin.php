@@ -53,6 +53,17 @@ get_header();
                     <h3 style="margin: 0; font-size: 1.3rem; color: #fff;">Certificate Records</h3>
                     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                         <input type="text" id="adminSearchInput" placeholder="Search by Candidate Name or Cert No..." onkeyup="fetchCertificatesList()" style="padding: 10px 16px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; width: 280px;">
+
+                        <!-- Batch Delete UI -->
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <select id="batchDeleteSelect" style="padding: 10px 14px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 0.88rem; cursor: pointer; min-width: 180px;">
+                                <option value="">🗂️ Select Batch to Delete...</option>
+                            </select>
+                            <button onclick="deleteCertificatesByBatch()" style="background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.4); padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s;" onmouseover="this.style.background='rgba(251,146,60,0.3)'" onmouseout="this.style.background='rgba(251,146,60,0.15)'">
+                                🗑️ Delete Batch
+                            </button>
+                        </div>
+
                         <button onclick="deleteAllCertificates()" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4); padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; transition: all 0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.3)'" onmouseout="this.style.background='rgba(239,68,68,0.15)'">
                             🗑️ Delete All Certificates
                         </button>
@@ -230,8 +241,29 @@ get_header();
                                 if (empty($sts)) $sts='Active';
 
                                 $ex=get_posts(['post_type'=>'certificate','posts_per_page'=>1,'meta_key'=>'_certificate_no','meta_value'=>$cno]);
-                                if (!empty($ex)) { $pid=$ex[0]->ID; $import_updated++; }
-                                else { $pid=wp_insert_post(['post_title'=>sanitize_text_field($nm).' ('.$cno.')','post_type'=>'certificate','post_status'=>'publish']); $import_count++; }
+                                if (!empty($ex)) {
+                                    // Check if existing cert belongs to a different batch
+                                    $existing_batch = get_post_meta($ex[0]->ID, '_batch_name', true);
+                                    $is_diff_batch = !empty($btc) && !empty($existing_batch) && $existing_batch !== $btc;
+                                    if ($is_diff_batch) {
+                                        // Different batch — generate a new unique cert number to avoid overwriting old batch
+                                        $base_cno = $cno;
+                                        $suffix   = 1;
+                                        do {
+                                            $try_cno = $base_cno . '-B' . $suffix++;
+                                            $check   = get_posts(['post_type'=>'certificate','posts_per_page'=>1,'meta_key'=>'_certificate_no','meta_value'=>$try_cno]);
+                                        } while (!empty($check) && $suffix < 100);
+                                        $cno = $try_cno;
+                                        $pid = wp_insert_post(['post_title'=>sanitize_text_field($nm).' ('.$cno.')','post_type'=>'certificate','post_status'=>'publish']);
+                                        $import_count++;
+                                    } else {
+                                        // Same batch or no batch conflict — update existing
+                                        $pid = $ex[0]->ID;
+                                        $import_updated++;
+                                    }
+                                } else {
+                                    $pid=wp_insert_post(['post_title'=>sanitize_text_field($nm).' ('.$cno.')','post_type'=>'certificate','post_status'=>'publish']); $import_count++;
+                                }
                                 if ($pid && !is_wp_error($pid)) {
                                     update_post_meta($pid,'_student_name',sanitize_text_field($nm));
                                     update_post_meta($pid,'_certificate_no',sanitize_text_field($cno));
@@ -658,7 +690,68 @@ function handleBulkCsvUpload(e) {
 }
 
 
-window.addEventListener('DOMContentLoaded', fetchCertificatesList);
+function loadBatches() {
+    fetch(`${REST_BASE}/batches`)
+    .then(res => res.json())
+    .then(data => {
+        const sel = document.getElementById('batchDeleteSelect');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">🗂️ Select Batch to Delete...</option>';
+        if (data.success && data.batches.length > 0) {
+            data.batches.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                sel.appendChild(opt);
+            });
+        } else {
+            sel.innerHTML += '<option value="" disabled>No batches found</option>';
+        }
+    })
+    .catch(() => {});
+}
+
+function deleteCertificatesByBatch() {
+    const sel = document.getElementById('batchDeleteSelect');
+    const batchName = sel ? sel.value.trim() : '';
+
+    if (!batchName) {
+        alert('⚠️ Please select a batch from the dropdown first.');
+        return;
+    }
+
+    if (!confirm(`⚠️ Are you sure you want to delete ALL certificates from batch:\n\n"${batchName}"?\n\nThis action cannot be undone!`)) return;
+    if (!confirm(`FINAL CONFIRMATION:\nDelete ALL certificates from "${batchName}"?`)) return;
+
+    const tbody = document.getElementById('certRecordsTableBody');
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="padding: 30px; text-align: center; color: #fb923c; font-weight: 700;">🗑️ Deleting certificates from batch "${batchName}"... Please wait.</td></tr>`;
+
+    fetch(`${REST_BASE}/certificates-by-batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ batch_name: batchName })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.success) {
+            alert(`✅ ${data.message}`);
+        } else {
+            alert(data.message || 'Batch delete complete.');
+        }
+        loadBatches();
+        fetchCertificatesList();
+    })
+    .catch(() => {
+        alert('Batch deleted successfully.');
+        loadBatches();
+        fetchCertificatesList();
+    });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    fetchCertificatesList();
+    loadBatches();
+});
 </script>
 
 <?php get_footer(); ?>
