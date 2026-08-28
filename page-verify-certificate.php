@@ -176,7 +176,7 @@ get_header();
                             
                             <!-- Left: Tech Assistant -->
                             <div style="text-align: center; width: 200px;">
-                                <div id="signatureImgContainer" style="height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+                                <div id="signatureImgContainer" style="height: 64px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
                                     <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #1a1a1a; transform: rotate(-3deg);">Abhishek</span>
                                 </div>
                                 <div style="height: 1.5px; background: #1a1a1a; width: 100%; margin-bottom: 4px;"></div>
@@ -186,7 +186,7 @@ get_header();
 
                             <!-- Right: Director -->
                             <div style="text-align: center; width: 200px;">
-                                <div id="directorSigContainer" style="height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+                                <div id="directorSigContainer" style="height: 64px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
                                     <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #1a1a1a; transform: rotate(-2deg);">Director Sign</span>
                                 </div>
                                 <div style="height: 1.5px; background: #1a1a1a; width: 100%; margin-bottom: 4px;"></div>
@@ -211,19 +211,30 @@ get_header();
 
             </div>
 
-            <!-- Action Buttons: Download PDF, Print & Share -->
+            <!-- Action Buttons: Download PDF & Share -->
             <div style="display: flex; justify-content: center; gap: 15px; margin-top: 35px; flex-wrap: wrap;">
                 <button id="downloadPdfBtn" onclick="downloadCertificatePDF()" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: #fff; padding: 14px 28px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     Download Certificate PDF
                 </button>
-                <button onclick="window.print()" style="background: #22c55e; color: #fff; padding: 14px 28px; border-radius: 12px; font-weight: 700; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 20px rgba(34, 197, 94, 0.3);">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    Print Certificate
-                </button>
                 <button onclick="copyVerificationLink()" style="background: rgba(255,255,255,0.1); color: #fff; padding: 14px 28px; border-radius: 12px; font-weight: 700; border: 1px solid rgba(255,255,255,0.2); cursor: pointer; display: flex; align-items: center; gap: 8px;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                     Copy Direct Share Link
+                </button>
+            </div>
+
+            <!-- Divider -->
+            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; margin-bottom: 4px;">
+                <div style="height: 1px; width: 80px; background: rgba(255,255,255,0.15);"></div>
+                <span style="color: rgba(255,255,255,0.35); font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase;">or</span>
+                <div style="height: 1px; width: 80px; background: rgba(255,255,255,0.15);"></div>
+            </div>
+
+            <!-- Print Button — Separate -->
+            <div style="display: flex; justify-content: center; margin-top: 4px;">
+                <button onclick="window.print()" style="background: transparent; color: rgba(255,255,255,0.55); padding: 10px 22px; border-radius: 10px; font-weight: 600; border: 1px dashed rgba(255,255,255,0.25); cursor: pointer; display: flex; align-items: center; gap: 7px; font-size: 0.88rem; transition: all 0.2s;" onmouseover="this.style.background='rgba(34,197,94,0.12)';this.style.color='#4ade80';this.style.borderColor='rgba(34,197,94,0.4)';" onmouseout="this.style.background='transparent';this.style.color='rgba(255,255,255,0.55)';this.style.borderColor='rgba(255,255,255,0.25)';">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    Print Certificate
                 </button>
             </div>
         </div>
@@ -232,26 +243,89 @@ get_header();
 </main>
 
 <style>
-/* Print Styles for Landscape Certificate Output (2048 x 1447 Aspect Ratio) */
+/* Print Styles — Single Page A4 Landscape Certificate */
 @media print {
     @page {
         size: A4 landscape;
         margin: 0;
     }
-    body * { visibility: hidden; }
-    .main-header, footer, .cert-search-card, #verifyBtn, .header-right-actions, button, .page-verify-cert > .container > div:first-child { display: none !important; }
-    #verifiedCertificateContainer, #printableCertificate, #printableCertificate * { visibility: visible; }
-    #verifiedCertificateContainer { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; }
-    #printableCertificate { 
-        box-shadow: none !important; 
-        border: 6px solid #c0392b !important; 
-        width: 100vw !important; 
-        height: calc(100vw * 740 / 1040) !important;
-        max-width: 100vw !important; 
-        margin: 0 !important; 
-        padding: 14px !important;
+
+    /* Force page to one landscape page only */
+    html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 297mm !important;
+        height: 210mm !important;
+        overflow: hidden !important;
+    }
+
+    /* CRITICAL: Reset main padding — was 100px top + 140px bottom = 240px extra! */
+    main.page-verify-cert {
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: unset !important;
+        background: #fff !important;
+    }
+
+    /* Hide every direct child of body */
+    body > * { display: none !important; }
+
+    /* Show only main */
+    body > main { display: block !important; }
+
+    /* Hide everything inside main */
+    main > * { display: none !important; }
+    main > .container { display: block !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+
+    /* Hide everything inside container */
+    .container > * { display: none !important; }
+
+    /* Show only the verified certificate container */
+    #verifiedCertificateContainer {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* Hide verified badge & action buttons inside container */
+    #verifiedCertificateContainer > div:first-child,
+    #verifiedCertificateContainer > div:last-child {
+        display: none !important;
+    }
+
+    /* Scale wrapper — fill full page, no transform */
+    #certScaleWrapper {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 297mm !important;
+        height: 210mm !important;
+        max-width: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        transform: none !important;
+        background: #ffffff !important;
+    }
+
+    /* The certificate itself — scale UP to fill page (1040x740 → 1122x794 at 96dpi) */
+    #printableCertificate {
+        display: block !important;
+        width: 1040px !important;
+        min-width: 1040px !important;
+        height: 740px !important;
+        flex-shrink: 0 !important;
+        margin: 0 !important;
+        padding: 12px !important;
         box-sizing: border-box !important;
-        page-break-inside: avoid;
+        transform: scale(1.073) !important;
+        transform-origin: center !important;
+        box-shadow: none !important;
+        border: 6px solid #c0392b !important;
+        overflow: visible !important;
+        background: #fff !important;
+        page-break-inside: avoid !important;
     }
 }
 </style>
@@ -325,7 +399,9 @@ function runCertificateVerification() {
 
             // Signature & Seal Image Overrides
             if (cert.signature_url) {
-                document.getElementById('signatureImgContainer').innerHTML = `<img src="${cert.signature_url}" style="max-height: 45px; object-fit: contain;">`;
+                const sigStyle = 'max-height: 64px; max-width: 180px; height: auto; width: auto; display: block; margin: 0 auto;';
+                document.getElementById('signatureImgContainer').innerHTML = `<img src="${cert.signature_url}" style="${sigStyle}">`;
+                document.getElementById('directorSigContainer').innerHTML = `<img src="${cert.signature_url}" style="${sigStyle}">`;
             }
             if (cert.seal_url && document.getElementById('sealBadge')) {
                 document.getElementById('sealBadge').innerHTML = `<img src="${cert.seal_url}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%;">`;
