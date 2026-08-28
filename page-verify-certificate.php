@@ -137,45 +137,27 @@ get_header();
                     </p>
                 </div>
 
-                <!-- Bottom Footer: Left Signature (Tech Assistant), Center Stamp, Right Signature (Director) -->
+                <!-- Bottom Footer: Left Signature (Tech Assistant) & Right Signature (Director) -->
                 <div>
-                    <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative; padding: 0 40px;">
                         
                         <!-- Left: Tech. Assistant -->
-                        <div style="width: 30%; text-align: center;">
+                        <div style="width: 40%; text-align: center;">
                             <div id="signatureImgContainer" style="height: 45px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
                                 <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #0f172a; transform: rotate(-3deg);">Abhishek</span>
                             </div>
-                            <div style="border-top: 1.5px solid #1e293b; padding-top: 4px; width: 170px; margin: 0 auto;">
+                            <div style="border-top: 1.5px solid #1e293b; padding-top: 4px; width: 190px; margin: 0 auto;">
                                 <strong id="certInstructorName" style="display: block; font-size: 0.88rem; color: #0f172a; font-weight: 700;">Tech. Assistant</strong>
                                 <span style="font-size: 0.75rem; color: #64748b;">AIMS Interactive Pvt. Ltd.</span>
                             </div>
                         </div>
 
-                        <!-- Center: Official Circular Blue Ink Rubber Stamp -->
-                        <div style="width: 40%; text-align: center;">
-                            <div id="sealBadge" style="width: 95px; height: 95px; margin: 0 auto; border: 3px double #1d4ed8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #1d4ed8; font-weight: 800; font-size: 0.65rem; text-transform: uppercase; padding: 4px; box-shadow: inset 0 0 0 2px #1d4ed8, 0 4px 10px rgba(29, 78, 216, 0.15); transform: rotate(-5deg); position: relative; background: rgba(239, 246, 255, 0.4);">
-                                <div style="width: 100%; height: 100%; border: 1.5px solid #1d4ed8; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
-                                    <svg width="100%" height="100%" viewBox="0 0 100 100" style="position: absolute; inset: 0;">
-                                        <path id="circlePath" d="M 50, 50 m -35, 0 a 35,35 0 1,1 70,0 a 35,35 0 1,1 -70,0" fill="none" />
-                                        <text font-size="8" font-weight="bold" fill="#1d4ed8" letter-spacing="1">
-                                            <textPath href="#circlePath" startOffset="50%" text-anchor="middle">
-                                                AIMS INTERACTIVE PVT. LTD.
-                                            </textPath>
-                                        </text>
-                                    </svg>
-                                    <div style="font-size: 1.1rem; line-height: 1;">✦</div>
-                                    <div style="font-size: 0.58rem; font-weight: 900; letter-spacing: 0.5px;">SEAL</div>
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- Right: Director -->
-                        <div style="width: 30%; text-align: center;">
+                        <div style="width: 40%; text-align: center;">
                             <div id="directorSigContainer" style="height: 45px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
                                 <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #0f172a; transform: rotate(-2deg);">Director Sign</span>
                             </div>
-                            <div style="border-top: 1.5px solid #1e293b; padding-top: 4px; width: 170px; margin: 0 auto;">
+                            <div style="border-top: 1.5px solid #1e293b; padding-top: 4px; width: 190px; margin: 0 auto;">
                                 <strong id="certDirectorName" style="display: block; font-size: 0.88rem; color: #0f172a; font-weight: 700;">Director</strong>
                                 <span style="font-size: 0.75rem; color: #64748b;">AIMS Interactive Pvt. Ltd.</span>
                             </div>
@@ -304,7 +286,7 @@ function runCertificateVerification() {
             if (cert.signature_url) {
                 document.getElementById('signatureImgContainer').innerHTML = `<img src="${cert.signature_url}" style="max-height: 45px; object-fit: contain;">`;
             }
-            if (cert.seal_url) {
+            if (cert.seal_url && document.getElementById('sealBadge')) {
                 document.getElementById('sealBadge').innerHTML = `<img src="${cert.seal_url}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%;">`;
             }
 
