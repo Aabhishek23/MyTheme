@@ -68,8 +68,10 @@ get_header();
                 </span>
             </div>
 
-            <!-- Printable Certificate Canvas (Matching AIMS Certificate.svg: 1040px x 740px | Aspect Ratio ~ 1.405:1) -->
-            <div id="printableCertificate" class="cert-canvas" style="background: #ffffff; color: #1a202c; padding: 12px; border: 2px solid #c0392b; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); width: 100%; max-width: 1040px; aspect-ratio: 1040 / 740; margin: 0 auto; font-family: 'Source Sans 3', sans-serif; box-sizing: border-box;">
+            <!-- Responsive Scale Wrapper (Prevents Distortion on Mobile/Tablets) -->
+            <div id="certScaleWrapper" style="width: 100%; max-width: 1040px; margin: 0 auto; overflow: hidden; position: relative;">
+                <!-- Printable Certificate Canvas (Matching AIMS Certificate.svg: 1040px x 740px) -->
+                <div id="printableCertificate" class="cert-canvas" style="background: #ffffff; color: #1a202c; padding: 12px; border: 2px solid #c0392b; position: relative; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); width: 1040px; min-width: 1040px; height: 740px; font-family: 'Source Sans 3', sans-serif; box-sizing: border-box; transform-origin: top left;">
                 
                 <!-- Inner Blue Border Frame (Thick 12px Solid #1a5276) -->
                 <div style="border: 12px solid #1a5276; width: 100%; height: 100%; box-sizing: border-box; padding: 15px 30px 10px 30px; display: flex; flex-direction: column; justify-content: space-between; position: relative; background: #ffffff;">
@@ -330,6 +332,7 @@ function runCertificateVerification() {
             }
 
             container.style.display = 'block';
+            resizeCertificatePreview();
             container.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else {
             container.style.display = 'none';
@@ -350,8 +353,36 @@ function runCertificateVerification() {
     });
 }
 
+function resizeCertificatePreview() {
+    const canvas = document.getElementById('printableCertificate');
+    const wrapper = document.getElementById('certScaleWrapper');
+    if (!canvas || !wrapper) return;
+
+    canvas.style.transform = 'none';
+    wrapper.style.width = '100%';
+    wrapper.style.height = 'auto';
+
+    const parentWidth = wrapper.parentElement ? wrapper.parentElement.clientWidth : window.innerWidth;
+    const availWidth = Math.min(1040, parentWidth);
+    const scale = availWidth / 1040;
+
+    if (scale < 0.999) {
+        canvas.style.transform = `scale(${scale})`;
+        canvas.style.transformOrigin = 'top left';
+        wrapper.style.width = `${1040 * scale}px`;
+        wrapper.style.height = `${740 * scale}px`;
+    } else {
+        canvas.style.transform = 'none';
+        wrapper.style.width = '100%';
+        wrapper.style.height = 'auto';
+    }
+}
+
+window.addEventListener('resize', resizeCertificatePreview);
+
 function downloadCertificatePDF() {
     const element = document.getElementById('printableCertificate');
+    const wrapper = document.getElementById('certScaleWrapper');
     const certCode = document.getElementById('certCode').innerText || 'certificate';
     
     if (typeof html2canvas === 'undefined' || !window.jspdf) {
@@ -366,20 +397,36 @@ function downloadCertificatePDF() {
         btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Generating PDF...';
     }
 
-    // Render high resolution canvas from certificate DOM
+    const origTransform = element ? element.style.transform : '';
+    const origWrapWidth = wrapper ? wrapper.style.width : '';
+    const origWrapHeight = wrapper ? wrapper.style.height : '';
+
+    if (element) element.style.transform = 'none';
+    if (wrapper) {
+        wrapper.style.width = '1040px';
+        wrapper.style.height = '740px';
+    }
+
+    // Render high resolution canvas from unscaled 1040x740 DOM
     html2canvas(element, {
         scale: 2,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#fffefb',
+        backgroundColor: '#ffffff',
         logging: false,
-        scrollX: 0,
-        scrollY: -window.scrollY
+        width: 1040,
+        height: 740
     }).then(canvas => {
+        if (element) element.style.transform = origTransform;
+        if (wrapper) {
+            wrapper.style.width = origWrapWidth;
+            wrapper.style.height = origWrapHeight;
+        }
+        resizeCertificatePreview();
+
         const imgData = canvas.toDataURL('image/jpeg', 0.98);
         const { jsPDF } = window.jspdf;
         
-        // A4 Landscape format (297mm x 210mm) matching ~ 1.414 aspect ratio
         const pdf = new jsPDF({
             orientation: 'landscape',
             unit: 'mm',
@@ -395,6 +442,12 @@ function downloadCertificatePDF() {
             btn.innerHTML = origHtml;
         }
     }).catch(err => {
+        if (element) element.style.transform = origTransform;
+        if (wrapper) {
+            wrapper.style.width = origWrapWidth;
+            wrapper.style.height = origWrapHeight;
+        }
+        resizeCertificatePreview();
         console.error('PDF export error:', err);
         if (btn) {
             btn.disabled = false;
