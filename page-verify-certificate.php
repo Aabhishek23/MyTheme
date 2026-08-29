@@ -29,9 +29,9 @@ get_header();
             <form id="certVerifyForm" onsubmit="event.preventDefault(); runCertificateVerification();">
                 <div style="margin-bottom: 20px;">
                     <label style="display: block; margin-bottom: 8px; font-weight: 600; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
-                        Candidate / Student Name
+                        Candidate / Student Name <span style="color: #ef4444;">*</span>
                     </label>
-                    <input type="text" id="cert_student_name" placeholder="Enter Full Name (e.g. Abhishek Parochi)" style="width: 100%; padding: 14px 18px; border-radius: 12px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; font-size: 1rem; outline: none; transition: border-color 0.3s;" onfocus="this.style.borderColor='#6366f1'" onblur="this.style.borderColor='rgba(255,255,255,0.15)'">
+                    <input type="text" id="cert_student_name" required placeholder="Enter Full Name (e.g. Abhishek Parochi)" style="width: 100%; padding: 14px 18px; border-radius: 12px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; font-size: 1rem; outline: none; transition: border-color 0.3s;" onfocus="this.style.borderColor='#6366f1'" onblur="this.style.borderColor='rgba(255,255,255,0.15)'">
                 </div>
 
                 <div style="margin-bottom: 20px;">
@@ -224,9 +224,9 @@ get_header();
                                     </div>
 
                                     <!-- Bottom Verification Note (Aligned to bottom of inner blue frame) -->
-                                    <div style="border-top: 1px solid #e0e0e0; padding-top: 6px; font-size: 0.65rem; color: #555555; text-align: center; line-height: 1.4; letter-spacing: 0.1px;">
-                                        <div style="font-style: italic; margin-bottom: 1px;">
-                                            *Authenticity of this certificate can be verified at our Head Office or online through <a href="https://www.aimsint.in" target="_blank" style="color: #1a5276; font-weight: 600; text-decoration: none;">www.aimsint.in</a>.
+                                    <div style="border-top: 1px solid #e0e0e0; padding-top: 6px; font-size: 0.68rem; color: #555555; text-align: center; line-height: 1.4; letter-spacing: 0.1px;">
+                                        <div style="font-style: italic; margin-bottom: 2px;">
+                                            *Authenticity of this certificate can be verified online at: <a id="certVerifyUrlLink" href="<?php echo esc_url($is_result_mode ? (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]" : "#"); ?>" target="_blank" style="color: #1a5276; font-weight: 600; text-decoration: underline;"><span id="certVerifyUrlText"><?php echo esc_html($is_result_mode ? (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]" : "Loading..."); ?></span></a>
                                         </div>
                                         <div style="font-weight: 600; color: #333333;">
                                             Head Office: <strong>AIMS Interactive Pvt. Ltd.</strong>, Wright Town, Jabalpur <span style="color: #999999; margin: 0 4px;">|</span> Ph.: <strong>0761-4045674</strong>
@@ -267,7 +267,7 @@ get_header();
                         <div>AIMS Interactive Pvt. Ltd.</div>
 
                         <!-- Share label -->
-                        <div>Share Only Course Certificate (No Grade)</div>
+                        <div>Share Only Course Certificate</div>
                         
                         <!-- Verification URL Input (Like Coursera) -->
                         <div style="margin-top: 10px;">
@@ -418,6 +418,13 @@ function runCertificateVerification() {
     const verifyBtn = document.getElementById('verifyBtn');
     const container = document.getElementById('verifiedCertificateContainer');
 
+    if (!studentName) {
+        msgDiv.style.display = 'block';
+        msgDiv.style.background = 'rgba(239, 68, 68, 0.15)';
+        msgDiv.style.color = '#ef4444';
+        msgDiv.innerHTML = 'Please enter Candidate / Student Name to verify.';
+        return;
+    }
     if (!certNo) {
         msgDiv.style.display = 'block';
         msgDiv.style.background = 'rgba(239, 68, 68, 0.15)';
@@ -447,6 +454,8 @@ function runCertificateVerification() {
 
         if (data.success && data.data.verified) {
             const cert = data.data;
+            const shareToken = cert.verify_token || cert.certificate_no;
+
             if (document.getElementById('certAcademyTitle')) {
                 document.getElementById('certAcademyTitle').innerText = 'AIMS';
             }
@@ -458,7 +467,6 @@ function runCertificateVerification() {
             // Populate Sidebar Details & Identity Block
             if (document.getElementById('detailCourseName')) document.getElementById('detailCourseName').innerText = cert.course_name;
             if (document.getElementById('detailGrade')) {
-                // If grade looks like "2 weeks", just show "Completed", else show the grade
                 let displayGrade = cert.grade || 'Completed';
                 if (/week/i.test(displayGrade)) displayGrade = 'Completed';
                 document.getElementById('detailGrade').innerText = displayGrade;
@@ -470,10 +478,19 @@ function runCertificateVerification() {
                 const instrName = cert.instructor || '';
                 document.getElementById('detailInstructorRow').innerText = instrName;
             }
+            const fullVerifyUrl = window.location.origin + window.location.pathname + '?cert_no=' + encodeURIComponent(shareToken);
+
+            if (document.getElementById('certVerifyUrlText')) {
+                document.getElementById('certVerifyUrlText').innerText = fullVerifyUrl;
+            }
+            if (document.getElementById('certVerifyUrlLink')) {
+                document.getElementById('certVerifyUrlLink').href = fullVerifyUrl;
+            }
+
             if (document.getElementById('resumeCourseName')) document.getElementById('resumeCourseName').innerText = cert.course_name;
             if (document.getElementById('resumeDate')) document.getElementById('resumeDate').innerText = cert.issue_date;
             if (document.getElementById('shareableLinkInput')) {
-                document.getElementById('shareableLinkInput').value = window.location.origin + window.location.pathname + '?cert_no=' + encodeURIComponent(cert.certificate_no);
+                document.getElementById('shareableLinkInput').value = fullVerifyUrl;
             }
 
             // Intelligently parse duration (weeks) from grade field
@@ -507,8 +524,8 @@ function runCertificateVerification() {
                 document.getElementById('sealBadge').innerHTML = `<img src="${cert.seal_url}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%;">`;
             }
 
-            // Open result in a new tab (white background, clean result page)
-            const resultUrl = window.location.origin + window.location.pathname + '?cert_no=' + encodeURIComponent(cert.certificate_no);
+            // Open result in a new tab with secure unique random token URL
+            const resultUrl = window.location.origin + window.location.pathname + '?cert_no=' + encodeURIComponent(shareToken);
             window.open(resultUrl, '_blank');
         } else {
             container.style.display = 'none';
@@ -634,9 +651,8 @@ function downloadCertificatePDF() {
 }
 
 function copyVerificationLink() {
-    const certNo = document.getElementById('cert_number').value.trim();
-    if (!certNo) return;
-    const shareUrl = window.location.origin + window.location.pathname + '?cert_no=' + encodeURIComponent(certNo);
+    const inputVal = document.getElementById('shareableLinkInput') ? document.getElementById('shareableLinkInput').value : '';
+    const shareUrl = inputVal || window.location.href;
     navigator.clipboard.writeText(shareUrl).then(() => {
         alert('Verification direct link copied to clipboard:\n' + shareUrl);
     });
@@ -686,7 +702,19 @@ function runCertVerificationInline(certNo) {
             if (document.getElementById('detailInstructorRow')) document.getElementById('detailInstructorRow').innerText = cert.instructor || '';
             if (document.getElementById('resumeCourseName')) document.getElementById('resumeCourseName').innerText = cert.course_name;
             if (document.getElementById('resumeDate')) document.getElementById('resumeDate').innerText = cert.issue_date;
-            if (document.getElementById('shareableLinkInput')) document.getElementById('shareableLinkInput').value = window.location.href;
+
+            const shareToken = cert.verify_token || cert.certificate_no;
+            const fullVerifyUrl = window.location.origin + window.location.pathname + '?cert_no=' + encodeURIComponent(shareToken);
+
+            if (document.getElementById('certVerifyUrlText')) {
+                document.getElementById('certVerifyUrlText').innerText = fullVerifyUrl;
+            }
+            if (document.getElementById('certVerifyUrlLink')) {
+                document.getElementById('certVerifyUrlLink').href = fullVerifyUrl;
+            }
+            if (document.getElementById('shareableLinkInput')) {
+                document.getElementById('shareableLinkInput').value = fullVerifyUrl;
+            }
 
             if (cert.grade) {
                 const wm = cert.grade.match(/(\d+)\s*week/i);

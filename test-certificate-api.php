@@ -107,9 +107,9 @@ run_test("Verify Candidate Name Mismatch Check", function() use ($test_cert_no) 
 
 
 // TEST 5: Revoked Certificate Status API Check
-run_test("Verify Revoked Certificate Status Handling", function() use ($post_id, $test_cert_no) {
+run_test("Verify Revoked Certificate Status Handling", function() use ($post_id, $test_cert_no, $test_student) {
     update_post_meta($post_id, '_certificate_status', 'Revoked');
-    $res = mytheme_verify_certificate_record($test_cert_no);
+    $res = mytheme_verify_certificate_record($test_cert_no, $test_student);
     update_post_meta($post_id, '_certificate_status', 'Active'); // reset
 
     if ($res['success'] === false && strpos($res['message'], 'REVOKED') !== false) {

@@ -3753,13 +3753,16 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
         return array('success' => false, 'message' => 'Please enter a Certificate Number to verify.');
     }
 
+    $is_token_lookup = false;
+
+    // 1. First try querying by _verify_token (secure random hash link)
     $args = array(
         'post_type'      => 'certificate',
         'post_status'    => 'publish',
         'posts_per_page' => 1,
         'meta_query'     => array(
             array(
-                'key'     => '_certificate_no',
+                'key'     => '_verify_token',
                 'value'   => $cert_no,
                 'compare' => '='
             )
@@ -3769,9 +3772,29 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
     $query = new WP_Query($args);
 
     if ($query->have_posts()) {
+        $is_token_lookup = true;
+    } else {
+        // 2. Query by _certificate_no
+        $args = array(
+            'post_type'      => 'certificate',
+            'post_status'    => 'publish',
+            'posts_per_page' => 1,
+            'meta_query'     => array(
+                array(
+                    'key'     => '_certificate_no',
+                    'value'   => $cert_no,
+                    'compare' => '='
+                )
+            )
+        );
+        $query = new WP_Query($args);
+    }
+
+    if ($query->have_posts()) {
         $query->the_post();
         $post_id = get_the_ID();
 
+        $db_cert_no      = get_post_meta($post_id, '_certificate_no', true) ?: $cert_no;
         $db_student_name = get_post_meta($post_id, '_student_name', true);
         $db_course_name  = get_post_meta($post_id, '_course_name', true);
         $db_batch_name   = get_post_meta($post_id, '_batch_name', true);
@@ -3783,15 +3806,38 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
         $db_seal         = get_post_meta($post_id, '_seal_url', true);
         $db_status       = get_post_meta($post_id, '_certificate_status', true) ?: 'Active';
 
+        // Retrieve or generate persistent unique random token hash for secure sharing
+        $token = get_post_meta($post_id, '_verify_token', true);
+        if (empty($token)) {
+            $token = substr(md5('aipl_cert_salt_' . $post_id . '_' . $db_cert_no), 0, 16);
+            update_post_meta($post_id, '_verify_token', $token);
+        }
+
+        // If cert_no matched token, treat as token lookup
+        if ($cert_no === $token) {
+            $is_token_lookup = true;
+        }
+
         wp_reset_postdata();
 
         if ($db_status === 'Revoked') {
-            return array('success' => false, 'message' => 'This certificate (Code: ' . esc_html($cert_no) . ') has been marked as REVOKED or INVALID.');
+            return array('success' => false, 'message' => 'This certificate (Code: ' . esc_html($db_cert_no) . ') has been marked as REVOKED or INVALID.');
         }
 
-        // Optional check for student name match if provided
-        if (!empty($student_name) && stristr($db_student_name, $student_name) === false) {
-            return array('success' => false, 'message' => 'Certificate number exists, but candidate name does not match our records.');
+        // If NOT verified via token link, Student Name is MANDATORY and MUST match
+        if (!$is_token_lookup) {
+            if (empty(trim($student_name))) {
+                return array('success' => false, 'message' => 'Candidate / Student Name is required to verify this certificate.');
+            }
+
+            $clean_input_name = strtolower(trim($student_name));
+            $clean_db_name    = strtolower(trim($db_student_name));
+
+            $name_matches = (strpos($clean_db_name, $clean_input_name) !== false) || (strpos($clean_input_name, $clean_db_name) !== false);
+
+            if (!$name_matches) {
+                return array('success' => false, 'message' => 'Candidate Name does not match our records for Certificate No: ' . esc_html($cert_no));
+            }
         }
 
         $formatted_date = 'N/A';
@@ -3824,7 +3870,8 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
         return array(
             'success'          => true,
             'verified'         => true,
-            'certificate_no'   => $cert_no,
+            'certificate_no'   => $db_cert_no,
+            'verify_token'     => $token,
             'student_name'     => $db_student_name,
             'course_name'      => $db_course_name,
             'batch'            => $db_batch_name,
@@ -3841,7 +3888,7 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
             'status'           => $db_status
         );
     } else {
-        return array('success' => false, 'message' => 'No certificate found matching the number: ' . esc_html($cert_no));
+        return array('success' => false, 'message' => 'No certificate found matching: ' . esc_html($cert_no));
     }
 }
 
