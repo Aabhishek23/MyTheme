@@ -208,8 +208,9 @@ get_header();
                                                 <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #1a1a1a; transform: rotate(-3deg);">Abhishek</span>
                                             </div>
                                             <div style="height: 1.5px; background: #1a1a1a; width: 100%; margin-bottom: 4px;"></div>
-                                            <strong id="certInstructorName" style="display: block; font-family: 'IBM Plex Serif', serif; font-size: 0.92rem; color: #535353; font-weight: 400;">Tech. Assistant</strong>
-                                            <span style="font-family: 'IBM Plex Serif', serif; font-size: 0.7rem; color: #555555; font-style: italic; display: block;">AIMS Interactive Pvt. Ltd.</span>
+                                            <strong id="certInstructorName" style="display: block; font-family: 'IBM Plex Serif', serif; font-size: 0.92rem; color: #333333; font-weight: 600; line-height: 1.2;">Abhishek Parochi</strong>
+                                            <span id="certInstructorTitle" style="display: block; font-family: 'IBM Plex Serif', serif; font-size: 0.78rem; color: #555555; font-style: italic; line-height: 1.2; margin-top: 1px;">Tech. Assistant</span>
+                                            <span style="font-family: 'IBM Plex Serif', serif; font-size: 0.7rem; color: #555555; font-style: italic; display: block; line-height: 1.2; margin-top: 1px;">AIMS Interactive Pvt. Ltd.</span>
                                         </div>
 
                                         <!-- Right: Director -->
@@ -218,8 +219,9 @@ get_header();
                                                 <span style="font-family: 'Alex Brush', cursive; font-size: 2.1rem; color: #1a1a1a; transform: rotate(-2deg);">Director Sign</span>
                                             </div>
                                             <div style="height: 1.5px; background: #1a1a1a; width: 100%; margin-bottom: 4px;"></div>
-                                            <strong id="certDirectorName" style="display: block; font-family: 'IBM Plex Serif', serif; font-size: 0.92rem; color: #535353; font-weight: 400;">Director</strong>
-                                            <span style="font-family: 'IBM Plex Serif', serif; font-size: 0.7rem; color: #555555; font-style: italic; display: block;">AIMS Interactive Pvt. Ltd.</span>
+                                            <strong id="certDirectorName" style="display: block; font-family: 'IBM Plex Serif', serif; font-size: 0.92rem; color: #333333; font-weight: 600; line-height: 1.2;">Anupam Dubey</strong>
+                                            <span id="certDirectorTitle" style="display: block; font-family: 'IBM Plex Serif', serif; font-size: 0.78rem; color: #555555; font-style: italic; line-height: 1.2; margin-top: 1px;">Director</span>
+                                            <span style="font-family: 'IBM Plex Serif', serif; font-size: 0.7rem; color: #555555; font-style: italic; display: block; line-height: 1.2; margin-top: 1px;">AIMS Interactive Pvt. Ltd.</span>
                                         </div>
                                     </div>
 
@@ -329,7 +331,7 @@ get_header();
         margin: 0;
     }
 
-    /* Force page to one landscape page only */
+    /* Force page to one landscape page only with color preservation */
     html, body {
         background: #fff !important;
         margin: 0 !important;
@@ -337,9 +339,11 @@ get_header();
         width: 297mm !important;
         height: 210mm !important;
         overflow: hidden !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
 
-    /* CRITICAL: Reset main padding — was 100px top + 140px bottom = 240px extra! */
+    /* Reset main padding */
     main.page-verify-cert {
         padding: 0 !important;
         margin: 0 !important;
@@ -347,33 +351,104 @@ get_header();
         background: #fff !important;
     }
 
-    /* Hide every direct child of body */
-    body > * { display: none !important; }
+    /* Hide header, footer, navbars, admin bar */
+    header, footer, nav, #wpadminbar, .site-header, .site-footer {
+        display: none !important;
+    }
 
-    /* Show only main */
-    body > main { display: block !important; }
+    /* Hide direct body children except main */
+    body > *:not(main) {
+        display: none !important;
+    }
 
-    /* Hide everything inside main */
-    main > * { display: none !important; }
-    main > .container { display: block !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+    body > main {
+        display: block !important;
+    }
 
-    /* Hide everything inside container */
-    .container > * { display: none !important; }
+    main > *:not(.container) {
+        display: none !important;
+    }
 
-    /* Show only the verified certificate container */
+    main > .container {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    /* Hide search card / verification form */
+    .cert-search-card {
+        display: none !important;
+    }
+
+    /* Show verified certificate container */
     #verifiedCertificateContainer {
         display: block !important;
         margin: 0 !important;
         padding: 0 !important;
+        width: 100% !important;
     }
 
-    /* Hide verified badge & action buttons inside container */
-    #verifiedCertificateContainer > div:first-child,
-    #verifiedCertificateContainer > div:last-child {
+    /*
+       Child 1: Coursera card containing certificate canvas -> SHOW
+       Child 2: Identity Verification & FAQ block -> HIDE
+       Child 3: Action Buttons -> HIDE
+    */
+    #verifiedCertificateContainer > div:nth-child(1) {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    #verifiedCertificateContainer > div:nth-child(2),
+    #verifiedCertificateContainer > div:nth-child(3) {
         display: none !important;
     }
 
-    /* Scale wrapper — fill full page, no transform */
+    /* Inside Child 1: Hide top accomplishment header, divider line, and course record label */
+    #verifiedCertificateContainer > div:nth-child(1) > div:first-child,
+    #verifiedCertificateContainer > div:nth-child(1) > hr,
+    #verifiedCertificateContainer > div:nth-child(1) > div:nth-of-type(2) {
+        display: none !important;
+    }
+
+    /* Coursera layout flex container */
+    #courseraLayout {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+
+    /* Left column containing scale wrapper -> Full width */
+    #courseraLayout > div:first-child {
+        display: block !important;
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        min-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* Hide right column details */
+    #courseraLayout > div:last-child {
+        display: none !important;
+    }
+
+    /* Hide top tab 'VIEW CERTIFICATE' */
+    #courseraLayout > div:first-child > div:first-child {
+        display: none !important;
+    }
+
+    /* Scale wrapper — fill full page A4 landscape, center certificate */
     #certScaleWrapper {
         display: flex !important;
         align-items: center !important;
@@ -381,30 +456,43 @@ get_header();
         width: 297mm !important;
         height: 210mm !important;
         max-width: 297mm !important;
-        margin: 0 !important;
+        max-height: 210mm !important;
+        margin: 0 auto !important;
         padding: 0 !important;
         overflow: hidden !important;
         transform: none !important;
         background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
     }
 
-    /* The certificate itself — scale UP to fill page (1040x740 → 1122x794 at 96dpi) */
+    /* The certificate itself — scaled to fill A4 page cleanly */
     #printableCertificate {
         display: block !important;
         width: 1040px !important;
         min-width: 1040px !important;
         height: 740px !important;
         flex-shrink: 0 !important;
-        margin: 0 !important;
+        margin: 0 auto !important;
         padding: 12px !important;
         box-sizing: border-box !important;
-        transform: scale(1.073) !important;
-        transform-origin: center !important;
+        transform: scale(1.05) !important;
+        transform-origin: center center !important;
         box-shadow: none !important;
-        border: 6px solid #c0392b !important;
+        border: 2px solid #c0392b !important;
         overflow: visible !important;
         background: #fff !important;
         page-break-inside: avoid !important;
+        page-break-after: avoid !important;
+        page-break-before: avoid !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    #printableCertificate * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
 }
 </style>
