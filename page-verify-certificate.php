@@ -301,32 +301,22 @@ get_header();
             </div>
 
             <!-- Action Buttons: Download PDF & Share -->
-            <div style="display: flex; justify-content: center; gap: 15px; margin-top: 35px; flex-wrap: wrap;">
-                <button id="downloadPdfBtn" onclick="downloadCertificatePDF()" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: #fff; padding: 14px 28px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Download Certificate PDF
+            <div style="display: flex; justify-content: flex-start; gap: 12px; margin-top: 20px; flex-wrap: wrap;">
+                <button id="downloadPdfBtn" onclick="downloadCertificatePDF()" style="background: <?php echo $is_result_mode ? '#1a5276' : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)'; ?>; color: #fff; padding: 12px 22px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 0.9rem;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Download PDF
                 </button>
-                <button onclick="copyVerificationLink()" style="background: rgba(255,255,255,0.1); color: #fff; padding: 14px 28px; border-radius: 12px; font-weight: 700; border: 1px solid rgba(255,255,255,0.2); cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                    Copy Direct Share Link
+                <button onclick="copyVerificationLink()" style="background: #f3f4f6; color: #1a202c; padding: 12px 22px; border-radius: 8px; font-weight: 600; border: 1px solid #d1d5db; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 0.9rem;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    Copy Share Link
                 </button>
-            </div>
-
-            <!-- Divider -->
-            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; margin-bottom: 4px;">
-                <div style="height: 1px; width: 80px; background: rgba(255,255,255,0.15);"></div>
-                <span style="color: rgba(255,255,255,0.35); font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase;">or</span>
-                <div style="height: 1px; width: 80px; background: rgba(255,255,255,0.15);"></div>
-            </div>
-
-            <!-- Print Button — Separate -->
-            <div style="display: flex; justify-content: center; margin-top: 4px;">
-                <button onclick="window.print()" style="background: transparent; color: rgba(255,255,255,0.55); padding: 10px 22px; border-radius: 10px; font-weight: 600; border: 1px dashed rgba(255,255,255,0.25); cursor: pointer; display: flex; align-items: center; gap: 7px; font-size: 0.88rem; transition: all 0.2s;" onmouseover="this.style.background='rgba(34,197,94,0.12)';this.style.color='#4ade80';this.style.borderColor='rgba(34,197,94,0.4)';" onmouseout="this.style.background='transparent';this.style.color='rgba(255,255,255,0.55)';this.style.borderColor='rgba(255,255,255,0.25)';">
+                <button onclick="window.print()" style="background: #f3f4f6; color: #1a202c; padding: 12px 22px; border-radius: 8px; font-weight: 600; border: 1px solid #d1d5db; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 0.9rem;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     Print Certificate
                 </button>
             </div>
         </div>
+
 
     </div>
 </main>
