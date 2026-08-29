@@ -2,6 +2,9 @@
 /**
  * Template Name: Certificate Admin Panel
  */
+if (!is_user_logged_in() || !current_user_can('edit_pages')) {
+    wp_die('<h2>Access Denied</h2><p>You do not have permission to access the Certificate Admin Panel. Only Administrators and Editors are allowed.</p>', 'Access Denied', array('response' => 403));
+}
 get_header(); 
 ?>
 
@@ -475,6 +478,7 @@ get_header();
 
 <script>
 const REST_BASE = '<?php echo esc_url(rest_url("aipl/v1")); ?>';
+const REST_NONCE = '<?php echo wp_create_nonce("wp_rest"); ?>';
 
 function switchAdminTab(tab) {
     document.getElementById('tabContentManage').style.display = (tab === 'manage') ? 'block' : 'none';
@@ -537,7 +541,10 @@ function handleCreateCertificate(e) {
 
     fetch(`${REST_BASE}/certificates`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'X-WP-Nonce': REST_NONCE
+        },
         body: JSON.stringify(payload)
     })
     .then(res => res.json())
@@ -557,7 +564,10 @@ function deleteCertRecord(id) {
     
     fetch(`${REST_BASE}/certificates/${id}`, {
         method: 'POST',
-        headers: { 'X-HTTP-Method-Override': 'DELETE' }
+        headers: { 
+            'X-HTTP-Method-Override': 'DELETE',
+            'X-WP-Nonce': REST_NONCE 
+        }
     })
     .then(res => res.json())
     .then(data => {
@@ -601,7 +611,10 @@ function deleteAllCertificates() {
 
     fetch(`${REST_BASE}/certificates-all`, {
         method: 'POST',
-        headers: { 'X-HTTP-Method-Override': 'DELETE' }
+        headers: { 
+            'X-HTTP-Method-Override': 'DELETE',
+            'X-WP-Nonce': REST_NONCE
+        }
     })
     .then(res => res.json())
     .then(data => {
@@ -669,7 +682,10 @@ function handleSaveLayoutSettings(e) {
 
     fetch(`${REST_BASE}/settings`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'X-WP-Nonce': REST_NONCE
+        },
         body: JSON.stringify(payload)
     })
     .then(res => res.json())
@@ -728,7 +744,10 @@ function deleteCertificatesByBatch() {
 
     fetch(`${REST_BASE}/certificates-by-batch`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'X-WP-Nonce': REST_NONCE
+        },
         body: JSON.stringify({ batch_name: batchName })
     })
     .then(res => res.json())

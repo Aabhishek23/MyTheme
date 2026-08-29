@@ -569,7 +569,11 @@ function mytheme_inject_certificate_submenu($items, $args) {
     // Append the new items to the menu items array
     $items[] = $cert_submenu_parent;
     $items[] = $verify_link;
-    $items[] = $admin_link;
+    
+    // Only show Admin Panel link to Admin & Editors
+    if (is_user_logged_in() && current_user_can('edit_pages')) {
+        $items[] = $admin_link;
+    }
 
     return $items;
 }
@@ -3960,8 +3964,8 @@ function mytheme_register_certificate_rest_routes() {
 }
 
 function mytheme_rest_admin_permissions_check($request) {
-    // Allows logged in admins or capability check; during dev/testing fallback to current_user_can or admin nonce
-    return current_user_can('edit_posts') || current_user_can('manage_options') || is_super_admin() || apply_filters('aipl_cert_rest_allow_anonymous', false);
+    // Allows logged in admins/editors; during dev/testing fallback to edit_pages
+    return current_user_can('edit_pages') || current_user_can('manage_options') || is_super_admin() || apply_filters('aipl_cert_rest_allow_anonymous', false);
 }
 
 /**
