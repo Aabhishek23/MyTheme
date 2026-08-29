@@ -654,7 +654,10 @@ function runCertificateVerification() {
             if (cert.signature_url) {
                 const sigStyle = 'max-height: 64px; max-width: 180px; height: auto; width: auto; display: block; margin: 0 auto;';
                 document.getElementById('signatureImgContainer').innerHTML = `<img src="${cert.signature_url}" style="${sigStyle}">`;
-                document.getElementById('directorSigContainer').innerHTML = `<img src="${cert.signature_url}" style="${sigStyle}">`;
+            }
+            if (cert.director_signature_url) {
+                const sigStyle = 'max-height: 64px; max-width: 180px; height: auto; width: auto; display: block; margin: 0 auto;';
+                document.getElementById('directorSigContainer').innerHTML = `<img src="${cert.director_signature_url}" style="${sigStyle}">`;
             }
             if (cert.seal_url && document.getElementById('sealBadge')) {
                 document.getElementById('sealBadge').innerHTML = `<img src="${cert.seal_url}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%;">`;
@@ -867,7 +870,10 @@ function runCertVerificationInline(certNo) {
             if (cert.signature_url) {
                 const ss = 'max-height: 64px; max-width: 180px; height: auto; width: auto; display: block; margin: 0 auto;';
                 document.getElementById('signatureImgContainer').innerHTML = `<img src="${cert.signature_url}" style="${ss}">`;
-                document.getElementById('directorSigContainer').innerHTML = `<img src="${cert.signature_url}" style="${ss}">`;
+            }
+            if (cert.director_signature_url) {
+                const ss = 'max-height: 64px; max-width: 180px; height: auto; width: auto; display: block; margin: 0 auto;';
+                document.getElementById('directorSigContainer').innerHTML = `<img src="${cert.director_signature_url}" style="${ss}">`;
             }
 
             container.style.display = 'block';

@@ -57,17 +57,20 @@ get_header();
                     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                         <input type="text" id="adminSearchInput" placeholder="Search by Candidate Name or Cert No..." onkeyup="fetchCertificatesList()" style="padding: 10px 16px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; width: 280px;">
 
-                        <!-- Batch Delete UI -->
+                        <!-- Batch Actions UI -->
                         <div style="display: flex; gap: 8px; align-items: center;">
                             <select id="batchDeleteSelect" style="padding: 10px 14px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 0.88rem; cursor: pointer; min-width: 180px;">
-                                <option value="">🗂️ Select Batch to Delete...</option>
+                                <option value="">🗂️ Select Target Batch...</option>
                             </select>
-                            <button onclick="deleteCertificatesByBatch()" style="background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.4); padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s;" onmouseover="this.style.background='rgba(251,146,60,0.3)'" onmouseout="this.style.background='rgba(251,146,60,0.15)'">
+                            <button onclick="deleteCertificatesByBatch()" style="background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.4); padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s;" title="Delete Batch">
                                 🗑️ Delete Batch
+                            </button>
+                            <button onclick="openBatchSignatureModal()" style="background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.4); padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s;" title="Update Batch Signatures">
+                                🖋️ Update Signatures
                             </button>
                         </div>
 
-                        <button onclick="deleteAllCertificates()" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4); padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; transition: all 0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.3)'" onmouseout="this.style.background='rgba(239,68,68,0.15)'">
+                        <button onclick="deleteAllCertificates()" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4); padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
                             🗑️ Delete All Certificates
                         </button>
                     </div>
@@ -121,6 +124,17 @@ get_header();
                             $movefile = wp_handle_upload($uploadedfile, array('test_form' => false));
                             if ($movefile && !isset($movefile['error'])) {
                                 $signature_url_input = $movefile['url'];
+                            }
+                        }
+
+                        // Handle Director Signature
+                        $director_signature_url_input = isset($_POST['import_director_signature_url']) ? esc_url_raw($_POST['import_director_signature_url']) : '';
+                        if (!empty($_FILES['import_director_signature_file']['name'])) {
+                            require_once(ABSPATH . 'wp-admin/includes/file.php');
+                            $uploadedfile = $_FILES['import_director_signature_file'];
+                            $movefile = wp_handle_upload($uploadedfile, array('test_form' => false));
+                            if ($movefile && !isset($movefile['error'])) {
+                                $director_signature_url_input = $movefile['url'];
                             }
                         }
 
@@ -277,6 +291,7 @@ get_header();
                                     update_post_meta($pid,'_instructor_name',sanitize_text_field($ins));
                                     if ($import_director_input) update_post_meta($pid,'_director_name',sanitize_text_field($import_director_input));
                                     if ($signature_url_input) update_post_meta($pid,'_signature_url',esc_url_raw($signature_url_input));
+                                    if ($director_signature_url_input) update_post_meta($pid,'_director_signature_url',esc_url_raw($director_signature_url_input));
                                     if ($seal_url_input) update_post_meta($pid,'_seal_url',esc_url_raw($seal_url_input));
                                     update_post_meta($pid,'_certificate_status',sanitize_text_field($sts));
                                     if ($email) update_post_meta($pid,'_student_email',sanitize_email($email));
@@ -336,6 +351,11 @@ get_header();
                                 <input type="url" name="import_signature_url" placeholder="Or enter Signature Image URL..." style="width: 100%; padding: 8px 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; box-sizing: border-box; font-size: 0.8rem;">
                             </div>
                             <div>
+                                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Director Signature (Upload or URL)</label>
+                                <input type="file" name="import_director_signature_file" accept="image/*" style="width: 100%; padding: 8px; border-radius: 8px; background: #000; border: 1px dashed rgba(255,255,255,0.2); color: #fff; box-sizing: border-box; font-size: 0.8rem; margin-bottom: 6px;">
+                                <input type="url" name="import_director_signature_url" placeholder="Or enter Director Signature Image URL..." style="width: 100%; padding: 8px 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; box-sizing: border-box; font-size: 0.8rem;">
+                            </div>
+                            <div>
                                 <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Official Seal / Badge (Upload or URL)</label>
                                 <input type="file" name="import_seal_file" accept="image/*" style="width: 100%; padding: 8px; border-radius: 8px; background: #000; border: 1px dashed rgba(255,255,255,0.2); color: #fff; box-sizing: border-box; font-size: 0.8rem; margin-bottom: 6px;">
                                 <input type="url" name="import_seal_url" placeholder="Or enter Seal / Badge Image URL..." style="width: 100%; padding: 8px 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; box-sizing: border-box; font-size: 0.8rem;">
@@ -393,6 +413,10 @@ get_header();
                     <div style="margin-bottom: 20px;">
                         <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8); font-weight: 600;">Signature Image URL</label>
                         <input type="url" id="set_signature_url" placeholder="https://example.com/signature.png" style="width: 100%; padding: 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff;">
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8); font-weight: 600;">Director Signature Image URL</label>
+                        <input type="url" id="set_director_signature_url" placeholder="https://example.com/dir-signature.png" style="width: 100%; padding: 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff;">
                     </div>
 
                     <div style="margin-bottom: 25px;">
@@ -454,6 +478,12 @@ get_header();
                     <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Signature Image URL</label>
                     <input type="url" id="modalSignatureUrl" placeholder="https://example.com/signature.png" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
                 </div>
+                <div>
+                    <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Dir. Signature URL</label>
+                    <input type="url" id="modalDirectorSignatureUrl" placeholder="https://example.com/dir-signature.png" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
                 <div>
                     <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem;">Seal / Badge Image URL</label>
                     <input type="url" id="modalSealUrl" placeholder="https://example.com/seal.png" style="width: 100%; padding: 10px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
@@ -533,6 +563,7 @@ function handleCreateCertificate(e) {
         instructor: document.getElementById('modalInstructor').value,
         director: document.getElementById('modalDirector').value,
         signature_url: document.getElementById('modalSignatureUrl').value,
+        director_signature_url: document.getElementById('modalDirectorSignatureUrl').value,
         seal_url: document.getElementById('modalSealUrl').value,
         issue_date: document.getElementById('modalIssueDate').value || new Date().toISOString().split('T')[0],
         grade: document.getElementById('modalGrade').value || 'Distinction',
@@ -663,6 +694,7 @@ function loadLayoutSettings() {
             document.getElementById('set_signatory_name').value = data.signatory_name;
             document.getElementById('set_signatory_title').value = data.signatory_title;
             document.getElementById('set_signature_url').value = data.signature_url;
+            document.getElementById('set_director_signature_url').value = data.director_signature_url || '';
             document.getElementById('set_seal_url').value = data.seal_url;
             document.getElementById('set_accent_color').value = data.accent_color;
         }
@@ -712,7 +744,7 @@ function loadBatches() {
     .then(data => {
         const sel = document.getElementById('batchDeleteSelect');
         if (!sel) return;
-        sel.innerHTML = '<option value="">🗂️ Select Batch to Delete...</option>';
+        sel.innerHTML = '<option value="">🗂️ Select Target Batch...</option>';
         if (data.success && data.batches.length > 0) {
             data.batches.forEach(b => {
                 const opt = document.createElement('option');
@@ -767,10 +799,94 @@ function deleteCertificatesByBatch() {
     });
 }
 
+function openBatchSignatureModal() {
+    const sel = document.getElementById('batchDeleteSelect');
+    const batchName = sel ? sel.value.trim() : '';
+    if (!batchName) {
+        alert('⚠️ Please select a batch from the dropdown first.');
+        return;
+    }
+    document.getElementById('batchSigTarget').innerText = batchName;
+    document.getElementById('batchSignatureModal').style.display = 'flex';
+}
+
+function closeBatchSignatureModal() {
+    document.getElementById('batchSignatureModal').style.display = 'none';
+}
+
+function submitBatchSignatures(e) {
+    e.preventDefault();
+    const batchName = document.getElementById('batchSigTarget').innerText;
+    
+    const formData = new FormData(document.getElementById('batchSignatureForm'));
+    formData.append('action', 'update_batch_signatures');
+    formData.append('batch_name', batchName);
+
+    const btn = e.target.querySelector('button[type="submit"]');
+    const oldText = btn.innerHTML;
+    btn.innerHTML = 'Updating...';
+    btn.disabled = true;
+
+    fetch('<?php echo admin_url('admin-ajax.php'); ?>', {
+        method: 'POST',
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+        if (data.success) {
+            alert('✅ ' + data.data.message);
+            closeBatchSignatureModal();
+        } else {
+            alert('❌ ' + (data.data.message || 'Update failed.'));
+        }
+    })
+    .catch(() => {
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+        alert('❌ Network error occurred.');
+    });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     fetchCertificatesList();
     loadBatches();
 });
 </script>
+
+<!-- Batch Signature Modal -->
+<div id="batchSignatureModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 10000; align-items: center; justify-content: center; backdrop-filter: blur(5px);">
+    <div style="background: #111; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 30px; width: 500px; max-width: 90%; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);">
+        <h3 style="margin-top: 0; margin-bottom: 20px; color: #fff; font-size: 1.4rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>🖋️ Update Batch Signatures</span>
+            <span onclick="closeBatchSignatureModal()" style="cursor: pointer; font-size: 1.2rem; color: #999;">✖</span>
+        </h3>
+        
+        <p style="color: rgba(255,255,255,0.7); margin-bottom: 20px; font-size: 0.9rem;">
+            Target Batch: <strong id="batchSigTarget" style="color: #fb923c;"></strong><br>
+            <span style="font-size: 0.8rem;">This will update signatures for all certificates in the selected batch.</span>
+        </p>
+
+        <form id="batchSignatureForm" onsubmit="submitBatchSignatures(event)">
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Instructor Signature (Upload or URL)</label>
+                <input type="file" name="batch_instructor_sig_file" accept="image/*" style="width: 100%; padding: 8px; border-radius: 8px; background: #000; border: 1px dashed rgba(255,255,255,0.2); color: #fff; box-sizing: border-box; font-size: 0.8rem; margin-bottom: 6px;">
+                <input type="url" name="batch_instructor_sig_url" placeholder="Or enter URL..." style="width: 100%; padding: 8px 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; box-sizing: border-box; font-size: 0.8rem;">
+            </div>
+            
+            <div style="margin-bottom: 25px;">
+                <label style="display: block; margin-bottom: 6px; color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600;">Director Signature (Upload or URL)</label>
+                <input type="file" name="batch_director_sig_file" accept="image/*" style="width: 100%; padding: 8px; border-radius: 8px; background: #000; border: 1px dashed rgba(255,255,255,0.2); color: #fff; box-sizing: border-box; font-size: 0.8rem; margin-bottom: 6px;">
+                <input type="url" name="batch_director_sig_url" placeholder="Or enter URL..." style="width: 100%; padding: 8px 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.15); color: #fff; box-sizing: border-box; font-size: 0.8rem;">
+            </div>
+
+            <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                <button type="button" onclick="closeBatchSignatureModal()" style="background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 8px; cursor: pointer;">Cancel</button>
+                <button type="submit" style="background: #fb923c; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">Apply to Batch</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <?php get_footer(); ?>

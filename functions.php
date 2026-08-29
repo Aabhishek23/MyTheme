@@ -3864,6 +3864,7 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
         $signatory_name  = !empty($db_director) ? $db_director : ($db_instructor ?: get_option('aipl_cert_signatory_name', 'Abhishek Parochi'));
         $signatory_title = get_option('aipl_cert_signatory_title', 'Director & Authorized Signatory');
         $signature_img   = !empty($db_signature) ? $db_signature : get_option('aipl_cert_signature_image', '');
+        $director_signature_img = get_post_meta($post_id, '_director_signature_url', true) ?: get_option('aipl_cert_director_signature_image', '');
         $seal_img        = !empty($db_seal) ? $db_seal : get_option('aipl_cert_seal_image', '');
         $accent_color    = get_option('aipl_cert_accent_color', '#6366f1');
 
@@ -3883,6 +3884,7 @@ function mytheme_verify_certificate_record($cert_no, $student_name = '', $issue_
             'signatory_title'  => $signatory_title,
             'academy_name'     => $academy_name,
             'signature_url'    => $signature_img,
+            'director_signature_url' => $director_signature_img,
             'seal_url'         => $seal_img,
             'accent_color'     => $accent_color,
             'status'           => $db_status
@@ -4256,6 +4258,7 @@ function mytheme_rest_get_settings($request) {
         'signatory_name'  => get_option('aipl_cert_signatory_name', 'Abhishek Parochi'),
         'signatory_title' => get_option('aipl_cert_signatory_title', 'Director & Authorized Signatory'),
         'signature_url'   => get_option('aipl_cert_signature_image', ''),
+        'director_signature_url' => get_option('aipl_cert_director_signature_image', ''),
         'seal_url'        => get_option('aipl_cert_seal_image', ''),
         'accent_color'    => get_option('aipl_cert_accent_color', '#6366f1'),
         'template_text'   => get_option('aipl_cert_template_text', '')
@@ -4272,11 +4275,74 @@ function mytheme_rest_save_settings($request) {
     if (isset($params['signatory_name'])) update_option('aipl_cert_signatory_name', sanitize_text_field($params['signatory_name']));
     if (isset($params['signatory_title'])) update_option('aipl_cert_signatory_title', sanitize_text_field($params['signatory_title']));
     if (isset($params['signature_url'])) update_option('aipl_cert_signature_image', esc_url_raw($params['signature_url']));
+    if (isset($params['director_signature_url'])) update_option('aipl_cert_director_signature_image', esc_url_raw($params['director_signature_url']));
     if (isset($params['seal_url'])) update_option('aipl_cert_seal_image', esc_url_raw($params['seal_url']));
     if (isset($params['accent_color'])) update_option('aipl_cert_accent_color', sanitize_hex_color($params['accent_color']));
     if (isset($params['template_text'])) update_option('aipl_cert_template_text', sanitize_textarea_field($params['template_text']));
 
     return new WP_REST_Response(array('success' => true, 'message' => 'Certificate layout settings saved successfully via REST API.'), 200);
+}
+
+/**
+ * AJAX Action: Update Batch Signatures
+ */
+add_action('wp_ajax_update_batch_signatures', 'mytheme_handle_update_batch_signatures');
+function mytheme_handle_update_batch_signatures() {
+    if (!current_user_can('edit_pages') && !current_user_can('manage_options') && !is_super_admin()) {
+        wp_send_json_error(array('message' => 'Unauthorized'));
+    }
+
+    $batch_name = sanitize_text_field($_POST['batch_name'] ?? '');
+    if (empty($batch_name)) {
+        wp_send_json_error(array('message' => 'Batch name is required.'));
+    }
+
+    $instructor_sig_url = esc_url_raw($_POST['batch_instructor_sig_url'] ?? '');
+    if (!empty($_FILES['batch_instructor_sig_file']['name'])) {
+        require_once(ABSPATH . 'wp-admin/includes/file.php');
+        $uploadedfile = $_FILES['batch_instructor_sig_file'];
+        $movefile = wp_handle_upload($uploadedfile, array('test_form' => false));
+        if ($movefile && !isset($movefile['error'])) {
+            $instructor_sig_url = $movefile['url'];
+        }
+    }
+
+    $director_sig_url = esc_url_raw($_POST['batch_director_sig_url'] ?? '');
+    if (!empty($_FILES['batch_director_sig_file']['name'])) {
+        require_once(ABSPATH . 'wp-admin/includes/file.php');
+        $uploadedfile = $_FILES['batch_director_sig_file'];
+        $movefile = wp_handle_upload($uploadedfile, array('test_form' => false));
+        if ($movefile && !isset($movefile['error'])) {
+            $director_sig_url = $movefile['url'];
+        }
+    }
+
+    if (empty($instructor_sig_url) && empty($director_sig_url)) {
+        wp_send_json_error(array('message' => 'No signatures provided to update.'));
+    }
+
+    $posts = get_posts(array(
+        'post_type'      => 'certificate',
+        'posts_per_page' => -1,
+        'meta_query'     => array(array(
+            'key'     => '_batch_name',
+            'value'   => $batch_name,
+            'compare' => '='
+        ))
+    ));
+
+    $count = 0;
+    foreach ($posts as $post) {
+        if (!empty($instructor_sig_url)) {
+            update_post_meta($post->ID, '_signature_url', $instructor_sig_url);
+        }
+        if (!empty($director_sig_url)) {
+            update_post_meta($post->ID, '_director_signature_url', $director_sig_url);
+        }
+        $count++;
+    }
+
+    wp_send_json_success(array('message' => "Updated signatures for {$count} certificate(s) in batch: {$batch_name}"));
 }
 
 
