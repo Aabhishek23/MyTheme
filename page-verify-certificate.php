@@ -324,6 +324,54 @@ get_header();
 </main>
 
 <style>
+/* Responsive Screen Styles for Mobile */
+@media screen and (max-width: 768px) {
+    /* Reduce page-level padding */
+    main.page-verify-cert {
+        padding: 30px 0 60px !important;
+    }
+    
+    .container {
+        padding: 0 15px !important;
+    }
+
+    /* Reduce typography sizes */
+    h1 {
+        font-size: 2rem !important;
+    }
+    p {
+        font-size: 0.95rem !important;
+    }
+
+    /* Reduce card padding on mobile */
+    #verifiedCertificateContainer > div:first-child,
+    #verifiedCertificateContainer > div:nth-child(2),
+    .cert-search-card {
+        padding: 20px !important;
+    }
+
+    /* Allow left column to shrink below 320px if needed */
+    #courseraLayout > div:first-child {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+
+    /* Stack flex elements */
+    #courseraLayout {
+        flex-direction: column !important;
+        gap: 24px !important;
+    }
+
+    /* Action buttons full width */
+    #verifiedCertificateContainer > div:last-child {
+        flex-direction: column !important;
+    }
+    #verifiedCertificateContainer > div:last-child button {
+        width: 100% !important;
+        justify-content: center !important;
+    }
+}
+
 /* Print Styles — Single Page A4 Landscape Certificate */
 @media print {
     @page {
