@@ -1,0 +1,5 @@
+# Environment files with secret API keys
+.env
+.env.local
+.env.production
+.env.*.local

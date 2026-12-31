@@ -1955,7 +1955,7 @@ add_action('wp_enqueue_scripts', 'mytheme_dequeue_jetpack', 100);
  * Orders are placed immediately and set to 'on-hold' for manual payment.
  */
 
-// ── 1. Force-enable COD gateway via database option â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── 1. Force-enable COD gateway via database option ────────────────────────────────
 add_action('init', 'mytheme_enable_cod_gateway');
 function mytheme_enable_cod_gateway() {
     $cod_settings = get_option('woocommerce_cod_settings', []);
@@ -1968,7 +1968,7 @@ function mytheme_enable_cod_gateway() {
     }
 }
 
-// ── 2. Rename COD labels on the frontend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── 2. Rename COD labels on the frontend ───────────────────────────────────────────
 add_filter('woocommerce_gateway_title', 'mytheme_rename_cod_title', 10, 2);
 function mytheme_rename_cod_title($title, $id) {
     if ($id === 'cod') {
@@ -1985,7 +1985,7 @@ function mytheme_rename_cod_desc($desc, $id) {
     return $desc;
 }
 
-// ── 3. After order placed via COD, set status to on-hold â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── 3. After order placed via COD, set status to on-hold ───────────────────────────
 add_action('woocommerce_thankyou_cod', 'mytheme_cod_order_to_hold', 10, 1);
 function mytheme_cod_order_to_hold($order_id) {
     if (!$order_id) return;
@@ -1995,37 +1995,164 @@ function mytheme_cod_order_to_hold($order_id) {
     }
 }
 
-// ── 4. Custom Thank You message â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── 4. Custom Thank You message ────────────────────────────────────────────────────
 add_filter('woocommerce_thankyou_order_received_text', 'mytheme_custom_thankyou_text', 20, 2);
 function mytheme_custom_thankyou_text($text, $order) {
     return '🎉 <strong>Order placed successfully!</strong> Hum aapse jald se jald sampark karenge payment ke liye.<br><em>(शॉपिंग करने के लिए धन्यवाद! हम आपसे जल्द से जल्द संपर्क करेंगे।)</em>';
 }
 
 
-// ══â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-// USER AUTHENTICATION SYSTEM — Login, Register & Checkout Protection
-// ══â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ═════════════════════════════════════════════════════════════════════════════════
+// USER AUTHENTICATION SYSTEM — Security, OTP Verification & Checkout Protection
+// ═════════════════════════════════════════════════════════════════════════════════
 
 /**
- * 5. Redirect guests to login page if they try to reach checkout
+ * 5. Redirect unauthenticated or unverified users away from Checkout
  */
 add_action('template_redirect', 'mytheme_redirect_guests_from_checkout');
 function mytheme_redirect_guests_from_checkout() {
-    if (is_checkout() && !is_user_logged_in() && !is_wc_endpoint_url()) {
-        $login_page = get_permalink(get_page_by_path('my-account'));
+    if (is_checkout() && !is_wc_endpoint_url()) {
+        $login_page = get_permalink(get_option('mytheme_account_page_id')) ?: get_permalink(get_page_by_path('my-account'));
         if (!$login_page) {
             $login_page = wp_login_url(wc_get_checkout_url());
         } else {
             $login_page = add_query_arg('redirect_to', urlencode(wc_get_checkout_url()), $login_page);
         }
-        wp_redirect($login_page);
-        exit;
+
+        // 1. If guest (not logged in)
+        if (!is_user_logged_in()) {
+            wp_redirect($login_page);
+            exit;
+        }
+
+        // 2. If logged in but email is NOT verified (is_email_verified !== '1')
+        $user_id = get_current_user_id();
+        $is_verified = get_user_meta($user_id, 'is_email_verified', true);
+        if ($is_verified !== '1') {
+            wp_redirect($login_page);
+            exit;
+        }
     }
 }
 
 /**
- * 6. Custom Login/Register Shortcode [mytheme_auth_form]
- * Usage: Add this shortcode to any page like My Account page.
+ * 5b. Custom Cart Page "Proceed to Checkout" Button & Notice for Unverified Users
+ */
+remove_action('woocommerce_proceed_to_checkout', 'woocommerce_button_proceed_to_checkout', 20);
+add_action('woocommerce_proceed_to_checkout', 'mytheme_custom_proceed_to_checkout_button', 20);
+add_action('woocommerce_before_cart', 'mytheme_cart_email_verification_notice');
+
+function mytheme_cart_email_verification_notice() {
+    if (!is_user_logged_in()) {
+        $account_link = add_query_arg('redirect_to', urlencode(wc_get_checkout_url()), get_permalink(get_option('mytheme_account_page_id')));
+        echo '<div class="woocommerce-info" style="background:rgba(139,92,246,0.15); border-left:4px solid #8b5cf6; color:#fff; padding:15px 20px; margin-bottom:25px; border-radius:10px; font-weight:500;">
+            🔑 <strong>Account Required:</strong> Please <a href="' . esc_url($account_link) . '" style="color:#a78bfa; font-weight:bold; text-decoration:underline;">Login or Register</a> to proceed to checkout.
+        </div>';
+        return;
+    }
+
+    $user_id = get_current_user_id();
+    $is_verified = get_user_meta($user_id, 'is_email_verified', true);
+
+    if ($is_verified !== '1') {
+        $account_link = add_query_arg('redirect_to', urlencode(wc_get_checkout_url()), get_permalink(get_option('mytheme_account_page_id')));
+        echo '<div class="woocommerce-error" style="background:rgba(239,68,68,0.15); border-left:4px solid #ef4444; color:#fff; padding:15px 20px; margin-bottom:25px; border-radius:10px; font-weight:500;">
+            ✉️ <strong>Email Verification Required:</strong> Please <a href="' . esc_url($account_link) . '" style="color:#f87171; font-weight:bold; text-decoration:underline;">enter your 6-digit Email OTP code</a> on the My Account page to enable checkout.
+        </div>';
+    }
+}
+
+function mytheme_custom_proceed_to_checkout_button() {
+    $account_link = add_query_arg('redirect_to', urlencode(wc_get_checkout_url()), get_permalink(get_option('mytheme_account_page_id')));
+
+    if (!is_user_logged_in()) {
+        echo '<a href="' . esc_url($account_link) . '" class="checkout-button button alt wc-forward" style="background:#8b5cf6 !important; color:#fff !important; font-weight:700 !important; border-radius:10px !important; text-align:center; padding:14px 20px; display:block; width:100%;">🔑 Login / Register to Checkout →</a>';
+        return;
+    }
+
+    $user_id = get_current_user_id();
+    $is_verified = get_user_meta($user_id, 'is_email_verified', true);
+
+    if ($is_verified !== '1') {
+        echo '<a href="' . esc_url($account_link) . '" class="checkout-button button alt wc-forward" style="background:#e11d48 !important; color:#fff !important; font-weight:700 !important; border-radius:10px !important; text-align:center; padding:14px 20px; display:block; width:100%;">✉️ Verify Email OTP to Checkout →</a>';
+        return;
+    }
+
+    woocommerce_button_proceed_to_checkout();
+}
+
+/**
+ * 6a. Security Helper Functions: Reserved & Disposable Email Blocking, Password Strength, OTP Dispatch
+ */
+function mytheme_is_admin_or_reserved_email($email) {
+    $email = strtolower(trim($email));
+    $parts = explode('@', $email);
+    $user_part = $parts[0] ?? '';
+
+    $reserved_patterns = array(
+        'admin', 'administrator', 'root', 'support', 'info', 'webmaster',
+        'sysadmin', 'security', 'test', 'demo', 'fake', 'null', 'postmaster',
+        'sales', 'billing', 'manager', 'helpdesk', 'contact'
+    );
+
+    foreach ($reserved_patterns as $pattern) {
+        if ($user_part === $pattern || strpos($user_part, $pattern) !== false) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function mytheme_is_disposable_email($email) {
+    $email = strtolower(trim($email));
+    $parts = explode('@', $email);
+    $domain = $parts[1] ?? '';
+
+    $disposable_domains = array(
+        'tempmail.com', 'mailinator.com', '10minutemail.com', 'dispostable.com',
+        'guerrillamail.com', 'trashmail.com', 'getnada.com', 'yopmail.com',
+        'sharklasers.com', 'throwawaymail.com', 'tempmailo.com', 'binkmail.com',
+        'crazymailing.com', 'maildrop.cc', 'getairmail.com', 'disposable.com'
+    );
+
+    return in_array($domain, $disposable_domains, true);
+}
+
+function mytheme_validate_password_strength($password) {
+    if (strlen($password) < 8) {
+        return 'Password must be at least 8 characters long.';
+    }
+    if (!preg_match('/[a-zA-Z]/', $password)) {
+        return 'Password must contain at least one letter.';
+    }
+    if (!preg_match('/[0-9_\W]/', $password)) {
+        return 'Password must contain at least one number or special character.';
+    }
+    return true;
+}
+
+function mytheme_send_email_otp($user_id, $email, $name = '') {
+    $otp = sprintf('%06d', wp_rand(100000, 999999));
+    $expiry = time() + (15 * 60); // 15 mins validity
+
+    update_user_meta($user_id, 'mytheme_email_otp', $otp);
+    update_user_meta($user_id, 'mytheme_email_otp_expiry', $expiry);
+    update_user_meta($user_id, 'is_email_verified', '0');
+
+    $subject = '🔑 Your Email Verification Code for ' . get_bloginfo('name');
+    $message = "Hello " . esc_html($name ?: 'Customer') . ",\n\n";
+    $message .= "Thank you for registering on " . get_bloginfo('name') . ".\n\n";
+    $message .= "Your 6-digit email verification OTP code is: " . $otp . "\n\n";
+    $message .= "This code is valid for 15 minutes. Please enter this code on the My Account page to verify your email address and enable order placement.\n\n";
+    $message .= "If you did not request this, please ignore this email.\n\n";
+    $message .= "Regards,\n" . get_bloginfo('name') . " Team";
+
+    wp_mail($email, $subject, $message);
+    return $otp;
+}
+
+/**
+ * 6b. Custom Login/Register/OTP Shortcode [mytheme_auth_form]
  */
 function mytheme_auth_form_shortcode($atts) {
     // 1. Completely hand off the route to WooCommerce for the Lost Password reset process
@@ -2049,22 +2176,146 @@ function mytheme_auth_form_shortcode($atts) {
         </div>';
     }
 
-    // 2. If already logged in, show account info
+    // 2. If already logged in, check email verification status
     if (is_user_logged_in()) {
+        $user = wp_get_current_user();
+        $redirect_to = isset($_GET['redirect_to']) ? esc_url($_GET['redirect_to']) : wc_get_checkout_url();
+        $is_verified = get_user_meta($user->ID, 'is_email_verified', true);
+        $is_admin = current_user_can('manage_options');
+
+        // Render OTP verification if email is not verified (except for site admins)
+        if (!$is_admin && ($is_verified === '0' || empty($is_verified))) {
+            ob_start();
+            ?>
+            <div class="mytheme-auth-wrapper" style="max-width:550px; margin:2rem auto; padding:2.5rem; background:rgba(26,26,42,0.95); border-radius:16px; border:1px solid rgba(139,92,246,0.3); color:#fff; text-align:center; box-shadow:0 15px 35px rgba(0,0,0,0.5);">
+                <div style="font-size:3.5rem; margin-bottom:0.75rem;">✉️</div>
+                <h2 style="color:#fff; margin-bottom:0.5rem; font-size:1.6rem; font-weight:700;">Verify Your Email Address</h2>
+                <p style="color:rgba(255,255,255,0.8); margin-bottom:1.5rem; font-size:0.95rem; line-height:1.6;">
+                    A 6-digit verification code was sent to <strong><?php echo esc_html($user->user_email); ?></strong>.<br>
+                    Please enter the OTP below to complete registration and enable checkout.
+                </p>
+                
+                <form id="mytheme-otp-form" style="margin-bottom:1.5rem;">
+                    <div style="margin-bottom:1.25rem;">
+                        <input type="text" id="otp_code" name="otp_code" maxlength="6" placeholder="123456" required 
+                               style="width:220px; text-align:center; font-size:1.8rem; letter-spacing:8px; padding:10px; border-radius:10px; border:2px solid #8b5cf6; background:rgba(0,0,0,0.4); color:#fff; outline:none;">
+                    </div>
+                    <button type="submit" class="auth-btn auth-btn-primary auth-submit" style="width:100%; max-width:260px; margin:0 auto; display:block;">
+                        <span class="btn-text">Verify Email Code →</span>
+                    </button>
+                </form>
+                
+                <div style="font-size:0.88rem; color:rgba(255,255,255,0.7);">
+                    Didn't receive the code? 
+                    <button type="button" id="mytheme-resend-btn" style="background:none; border:none; color:#a78bfa; text-decoration:underline; cursor:pointer; font-weight:600;">
+                        Resend Code
+                    </button>
+                </div>
+            </div>
+
+            <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                var otpForm = document.getElementById('mytheme-otp-form');
+                if (otpForm) {
+                    otpForm.addEventListener('submit', function(e) {
+                        e.preventDefault();
+                        var btn = otpForm.querySelector('.auth-submit');
+                        var code = document.getElementById('otp_code').value.trim();
+                        
+                        otpForm.querySelectorAll('.auth-error, .auth-success, .otp-status-msg').forEach(function(el) { el.remove(); });
+                        
+                        if (code.length !== 6) {
+                            showOtpMsg('error', '❌ Please enter a 6-digit OTP code.');
+                            return;
+                        }
+                        
+                        btn.querySelector('.btn-text').textContent = 'Verifying...';
+                        btn.disabled = true;
+                        
+                        var data = new FormData();
+                        data.append('action', 'mytheme_verify_otp');
+                        data.append('otp_code', code);
+                        data.append('redirect_to', '<?php echo esc_js($redirect_to); ?>');
+                        
+                        fetch('<?php echo admin_url('admin-ajax.php'); ?>', {
+                            method: 'POST',
+                            body: data
+                        })
+                        .then(function(r) { return r.json(); })
+                        .then(function(res) {
+                            if (res.success) {
+                                showOtpMsg('success', res.data.message);
+                                setTimeout(function() { window.location.href = res.data.redirect; }, 1200);
+                            } else {
+                                showOtpMsg('error', '❌ ' + res.data.message);
+                                btn.querySelector('.btn-text').textContent = 'Verify Email Code →';
+                                btn.disabled = false;
+                            }
+                        })
+                        .catch(function() {
+                            showOtpMsg('error', '❌ Verification error. Please try again.');
+                            btn.querySelector('.btn-text').textContent = 'Verify Email Code →';
+                            btn.disabled = false;
+                        });
+                    });
+                }
+
+                var resendBtn = document.getElementById('mytheme-resend-btn');
+                if (resendBtn) {
+                    resendBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        resendBtn.disabled = true;
+                        resendBtn.textContent = 'Sending...';
+                        
+                        var data = new FormData();
+                        data.append('action', 'mytheme_resend_otp');
+                        
+                        fetch('<?php echo admin_url('admin-ajax.php'); ?>', {
+                            method: 'POST',
+                            body: data
+                        })
+                        .then(function(r) { return r.json(); })
+                        .then(function(res) {
+                            if (res.success) {
+                                alert(res.data.message);
+                            } else {
+                                alert('❌ ' + res.data.message);
+                            }
+                            resendBtn.disabled = false;
+                            resendBtn.textContent = 'Resend Code';
+                        });
+                    });
+                }
+
+                function showOtpMsg(type, msg) {
+                    var div = document.createElement('div');
+                    div.className = 'otp-status-msg';
+                    div.style.padding = '10px';
+                    div.style.borderRadius = '8px';
+                    div.style.marginBottom = '12px';
+                    div.style.background = (type === 'success') ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)';
+                    div.style.color = (type === 'success') ? '#4ade80' : '#f87171';
+                    div.textContent = msg;
+                    otpForm.querySelector('.auth-submit').before(div);
+                }
+            });
+            </script>
+            <?php
+            return ob_get_clean();
+        }
+
         // If viewing an endpoint (like Orders, Address, etc.), render WooCommerce native dashboard
         if (class_exists('WooCommerce') && is_wc_endpoint_url()) {
             return '<div class="woocommerce">' . do_shortcode('[woocommerce_my_account]') . '</div>';
         }
 
-        $user = wp_get_current_user();
-        $redirect_to = isset($_GET['redirect_to']) ? esc_url($_GET['redirect_to']) : wc_get_checkout_url();
         ob_start();
         ?>
         <div class="mytheme-auth-wrapper">
             <div class="mytheme-already-logged">
                 <div class="auth-avatar">👤</div>
                 <h2>Hello, <?php echo esc_html($user->display_name); ?>!</h2>
-                <p>You are already logged in.</p>
+                <p>You are logged in with verified status.</p>
                 <div class="auth-logged-actions">
                     <a href="<?php echo esc_url(wc_get_checkout_url()); ?>" class="auth-btn auth-btn-primary">🛒 Checkout</a>
                     <a href="<?php echo esc_url(wc_get_account_endpoint_url('orders')); ?>" class="auth-btn auth-btn-outline">📦 My Orders</a>
@@ -2076,12 +2327,7 @@ function mytheme_auth_form_shortcode($atts) {
         return ob_get_clean();
     }
 
-    // Handle messages
-    $login_error = '';
-    $register_error = '';
-    $register_success = '';
-
-    // Active tab
+    // Active tab & redirect
     $active_tab = isset($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'login';
     $redirect_to = isset($_GET['redirect_to']) ? esc_url_raw($_GET['redirect_to']) : wc_get_checkout_url();
 
@@ -2105,9 +2351,6 @@ function mytheme_auth_form_shortcode($atts) {
                 <h2>Login to Your Account</h2>
                 <p>You must log in to place an order</p>
             </div>
-            <?php if ($login_error) : ?>
-                <div class="auth-error"><?php echo esc_html($login_error); ?></div>
-            <?php endif; ?>
             <form method="post" class="auth-form" id="mytheme-login-form" action="#">
                 <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>">
                 <div class="auth-field">
@@ -2142,11 +2385,6 @@ function mytheme_auth_form_shortcode($atts) {
                 <h2>Create a New Account</h2>
                 <p>Register now and start shopping!</p>
             </div>
-            <?php if ($register_success) : ?>
-                <div class="auth-success"><?php echo esc_html($register_success); ?></div>
-            <?php elseif ($register_error) : ?>
-                <div class="auth-error"><?php echo esc_html($register_error); ?></div>
-            <?php endif; ?>
             <form method="post" class="auth-form" id="mytheme-register-form">
                 <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>">
                 <div class="auth-fields-row">
@@ -2166,10 +2404,10 @@ function mytheme_auth_form_shortcode($atts) {
                 <div class="auth-field">
                     <label for="reg-password">🔒 Password *</label>
                     <div class="password-wrapper">
-                        <input type="password" id="reg-password" name="reg_password" placeholder="••••••••" required autocomplete="new-password" minlength="6">
+                        <input type="password" id="reg-password" name="reg_password" placeholder="••••••••" required autocomplete="new-password" minlength="8">
                         <button type="button" class="toggle-pwd" data-target="reg-password">👁️</button>
                     </div>
-                    <small class="field-hint">Create a password with at least 6 characters</small>
+                    <small class="field-hint">Min 8 characters (letters & numbers required)</small>
                 </div>
                 <div class="auth-field">
                     <label for="reg-confirm-password">🔒 Confirm Password *</label>
@@ -2186,9 +2424,8 @@ function mytheme_auth_form_shortcode($atts) {
             </form>
         </div>
 
-        <!-- Social divider (optional) -->
         <div class="auth-footer-note">
-            <p>🔒 Your information is completely safe. We never share it.</p>
+            <p>🔒 Email verification is required before order placement to ensure security.</p>
         </div>
     </div>
 
@@ -2229,7 +2466,6 @@ function mytheme_auth_form_shortcode($atts) {
                 var pwd = document.getElementById('reg-password').value;
                 var cpwd = document.getElementById('reg-confirm-password').value;
 
-                // Remove old messages
                 regForm.querySelectorAll('.auth-error, .auth-success').forEach(function(el) { el.remove(); });
 
                 if (pwd !== cpwd) {
@@ -2301,9 +2537,9 @@ function mytheme_auth_form_shortcode($atts) {
                     }
                 })
                 .catch(function() {
-                    showMsg(loginForm, 'error', 'âŒ Something went wrong. Please try again.');
                     showMsg(loginForm, 'error', '❌ Something went wrong. Please try again.');
                     btn.querySelector('.btn-text').textContent = 'Login →';
+                    btn.disabled = false;
                 });
             });
         }
@@ -2323,11 +2559,10 @@ function mytheme_auth_form_shortcode($atts) {
 add_shortcode('mytheme_auth_form', 'mytheme_auth_form_shortcode');
 
 /**
- * 7. AJAX handler for Registration
+ * 7a. AJAX handler for Registration
  */
 add_action('wp_ajax_nopriv_mytheme_register_user', 'mytheme_handle_ajax_register');
 function mytheme_handle_ajax_register() {
-    // Verify nonce
     if (!isset($_POST['mytheme_register_nonce']) || !wp_verify_nonce($_POST['mytheme_register_nonce'], 'mytheme-register-nonce')) {
         wp_send_json_error(array('message' => 'Security check failed. Please refresh the page.'));
     }
@@ -2344,11 +2579,19 @@ function mytheme_handle_ajax_register() {
     if (!is_email($email)) {
         wp_send_json_error(array('message' => 'Please enter a valid email address.'));
     }
+    if (mytheme_is_admin_or_reserved_email($email)) {
+        wp_send_json_error(array('message' => 'Administrative placeholders (e.g. admin@gmail.com) and reserved emails cannot be used for customer registration.'));
+    }
+    if (mytheme_is_disposable_email($email)) {
+        wp_send_json_error(array('message' => 'Disposable and temporary email addresses are not allowed. Please use a valid email address.'));
+    }
     if (email_exists($email)) {
         wp_send_json_error(array('message' => 'This email is already registered. Please log in.'));
     }
-    if (strlen($password) < 6) {
-        wp_send_json_error(array('message' => 'Password must be at least 6 characters long.'));
+
+    $pwd_check = mytheme_validate_password_strength($password);
+    if ($pwd_check !== true) {
+        wp_send_json_error(array('message' => $pwd_check));
     }
 
     // Create username from email
@@ -2372,21 +2615,74 @@ function mytheme_handle_ajax_register() {
         'role'         => 'customer',
     ));
 
-    // Auto-login after registration
+    // Send 6-digit Email OTP
+    mytheme_send_email_otp($user_id, $email, $firstname);
+
+    // Auto-login after registration so user can enter OTP immediately
     wp_set_current_user($user_id);
     wp_set_auth_cookie($user_id, true);
 
-    // Send welcome email
-    wp_mail($email, 'Welcome to ' . get_bloginfo('name'), "Hello $firstname! Your account has been successfully created. You can now place orders.");
+    $account_link = get_permalink(get_option('mytheme_account_page_id')) ?: $redirect;
 
     wp_send_json_success(array(
-        'message'  => 'Account created! A welcome email has been sent. Redirecting to checkout...',
+        'message'  => 'Account created! A 6-digit verification code has been sent to your email. Please enter the OTP code to enable checkout.',
+        'redirect' => $account_link,
+    ));
+}
+
+/**
+ * 7b. AJAX Handler for OTP Verification
+ */
+add_action('wp_ajax_mytheme_verify_otp', 'mytheme_handle_verify_otp');
+function mytheme_handle_verify_otp() {
+    if (!is_user_logged_in()) {
+        wp_send_json_error(array('message' => 'Session expired. Please log in again.'));
+    }
+
+    $user_id = get_current_user_id();
+    $submitted_otp = sanitize_text_field($_POST['otp_code'] ?? '');
+    $saved_otp = get_user_meta($user_id, 'mytheme_email_otp', true);
+    $expiry = (int) get_user_meta($user_id, 'mytheme_email_otp_expiry', true);
+
+    if (empty($submitted_otp) || strlen($submitted_otp) !== 6) {
+        wp_send_json_error(array('message' => 'Please enter a valid 6-digit verification code.'));
+    }
+
+    if (time() > $expiry) {
+        wp_send_json_error(array('message' => 'OTP verification code has expired. Please click "Resend Code".'));
+    }
+
+    if ($submitted_otp !== $saved_otp) {
+        wp_send_json_error(array('message' => 'Incorrect verification code. Please check your inbox.'));
+    }
+
+    update_user_meta($user_id, 'is_email_verified', '1');
+    delete_user_meta($user_id, 'mytheme_email_otp');
+    delete_user_meta($user_id, 'mytheme_email_otp_expiry');
+
+    $redirect = esc_url_raw($_POST['redirect_to'] ?? wc_get_checkout_url());
+
+    wp_send_json_success(array(
+        'message'  => '✅ Email verified successfully! Redirecting...',
         'redirect' => $redirect,
     ));
 }
 
 /**
- * 7b. AJAX handler for Login
+ * 7c. AJAX Handler for Resending OTP
+ */
+add_action('wp_ajax_mytheme_resend_otp', 'mytheme_handle_resend_otp');
+function mytheme_handle_resend_otp() {
+    if (!is_user_logged_in()) {
+        wp_send_json_error(array('message' => 'Please log in first.'));
+    }
+    $user = wp_get_current_user();
+    mytheme_send_email_otp($user->ID, $user->user_email, $user->first_name ?: $user->display_name);
+    wp_send_json_success(array('message' => 'A new 6-digit verification code has been sent to ' . esc_html($user->user_email) . '.'));
+}
+
+/**
+ * 7d. AJAX handler for Login
  */
 add_action('wp_ajax_nopriv_mytheme_login_user', 'mytheme_handle_ajax_login');
 add_action('wp_ajax_mytheme_login_user', 'mytheme_handle_ajax_login');
@@ -2417,6 +2713,148 @@ function mytheme_handle_ajax_login() {
             'message'  => 'Login successful! Redirecting...',
             'redirect' => $redirect,
         ));
+    }
+}
+
+/**
+ * 7e. WooCommerce Checkout Security & Pay Later Risk Gate
+ * Hooks into classic, AJAX, block & API checkout validation pipelines.
+ */
+add_action('woocommerce_checkout_process', 'mytheme_security_checkout_validation_legacy');
+add_action('woocommerce_after_checkout_validation', 'mytheme_security_checkout_validation', 10, 2);
+add_action('woocommerce_checkout_create_order', 'mytheme_failsafe_block_unverified_order', 10, 2);
+
+function mytheme_security_checkout_validation_legacy() {
+    $errors = new WP_Error();
+    mytheme_security_checkout_validation($_POST, $errors);
+}
+
+function mytheme_security_checkout_validation($data, $errors = null) {
+    if (!is_a($errors, 'WP_Error')) {
+        $errors = new WP_Error();
+    }
+
+    // 1. Authentication Check
+    if (!is_user_logged_in()) {
+        $msg = __('⚠️ You must be logged in to place an order.', 'mytheme');
+        $errors->add('auth_required', $msg);
+        wc_add_notice($msg, 'error');
+        return;
+    }
+    
+    $user_id = get_current_user_id();
+    $is_verified = get_user_meta($user_id, 'is_email_verified', true);
+    
+    // 2a. Logged-in Account Email Verification Gate (No admin bypass!)
+    if ($is_verified !== '1') {
+        $account_link = get_permalink(get_option('mytheme_account_page_id'));
+        $msg = sprintf(
+            __('⚠️ <strong>Email Verification Required:</strong> Your account email is not verified. Please verify your email address before placing an order. <a href="%s" style="color:#8b5cf6; font-weight:bold; text-decoration:underline;">Click here to enter your email OTP code</a>.', 'mytheme'),
+            esc_url($account_link)
+        );
+        $errors->add('email_unverified', $msg);
+        wc_add_notice($msg, 'error');
+        return;
+    }
+
+    // 2b. Checkout Billing Email Verification Gate
+    $billing_email = sanitize_email($_POST['billing_email'] ?? $data['billing_email'] ?? '');
+    if (!empty($billing_email)) {
+        $billing_user = get_user_by('email', $billing_email);
+        if ($billing_user) {
+            $b_verified = get_user_meta($billing_user->ID, 'is_email_verified', true);
+            if ($b_verified !== '1') {
+                $msg = sprintf(
+                    __('⚠️ <strong>Email Verification Required:</strong> The email address <strong>%s</strong> is not verified. Please verify email OTP before placing an order.', 'mytheme'),
+                    esc_html($billing_email)
+                );
+                $errors->add('billing_email_unverified', $msg);
+                wc_add_notice($msg, 'error');
+                return;
+            }
+        }
+    }
+
+    // 3. Mobile Phone Validation
+    $billing_phone = sanitize_text_field($_POST['billing_phone'] ?? $data['billing_phone'] ?? '');
+    $digits = preg_replace('/[^0-9]/', '', $billing_phone);
+    if (strlen($digits) === 12 && substr($digits, 0, 2) === '91') {
+        $digits = substr($digits, 2);
+    }
+    
+    if (empty($digits) || strlen($digits) !== 10 || !preg_match('/^[6-9]\d{9}$/', $digits)) {
+        $msg = __('❌ Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9 for order confirmation.', 'mytheme');
+        $errors->add('invalid_phone', $msg);
+        wc_add_notice($msg, 'error');
+        return;
+    }
+    
+    $dummy_phones = array('0000000000', '1234567890', '9999999999', '1111111111', '8888888888', '9876543210');
+    if (in_array($digits, $dummy_phones, true) || preg_match('/^(\d)\1{9}$/', $digits)) {
+        $msg = __('❌ Invalid mobile phone number. Please provide your real 10-digit contact number.', 'mytheme');
+        $errors->add('dummy_phone', $msg);
+        wc_add_notice($msg, 'error');
+        return;
+    }
+
+    // 4. Billing / Shipping Address Risk Check
+    $fname = sanitize_text_field($_POST['billing_first_name'] ?? $data['billing_first_name'] ?? '');
+    $address = sanitize_text_field($_POST['billing_address_1'] ?? $data['billing_address_1'] ?? '');
+    
+    if (strlen($fname) < 2 || strlen($address) < 6) {
+        $msg = __('❌ Please enter complete billing and shipping address details.', 'mytheme');
+        $errors->add('invalid_address', $msg);
+        wc_add_notice($msg, 'error');
+        return;
+    }
+    
+    if (preg_match('/^(test|asdf|qwerty|xxxx|fake|none|null|dummy)+$/i', trim($fname)) ||
+        preg_match('/^(test|asdf|qwerty|xxxx|fake|none|null|dummy)+$/i', trim($address))) {
+        $msg = __('❌ Placeholder identity or address detected. Please provide accurate customer details.', 'mytheme');
+        $errors->add('placeholder_address', $msg);
+        wc_add_notice($msg, 'error');
+        return;
+    }
+
+    // 5. Rate Limiting for Pay Later / COD orders
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    $transient_key = 'mytheme_order_rate_' . md5($ip . '_' . $user_id);
+    $order_count = (int) get_transient($transient_key);
+    
+    if ($order_count >= 3 && !current_user_can('manage_options')) {
+        $msg = __('⚠️ Order rate limit reached. You can place a maximum of 3 Pay Later orders per hour.', 'mytheme');
+        $errors->add('rate_limit_exceeded', $msg);
+        wc_add_notice($msg, 'error');
+        return;
+    }
+    set_transient($transient_key, $order_count + 1, 3600);
+}
+
+/**
+ * Failsafe Guard: Block Order creation if user account or billing email is unverified
+ */
+function mytheme_failsafe_block_unverified_order($order, $data) {
+    $user_id = $order->get_customer_id();
+    if (!$user_id) {
+        throw new Exception(__('⚠️ You must be logged in to place an order.', 'mytheme'));
+    }
+
+    // 1. Check logged in user account verification (No admin bypass!)
+    $is_verified = get_user_meta($user_id, 'is_email_verified', true);
+    if ($is_verified !== '1') {
+        throw new Exception(__('⚠️ Email Verification Required: Your account email is not verified. Please verify your OTP on the My Account page before placing an order.', 'mytheme'));
+    }
+
+    // 2. Check billing email account verification
+    $billing_email = $order->get_billing_email();
+    if (!empty($billing_email)) {
+        $billing_user = get_user_by('email', $billing_email);
+        if ($billing_user) {
+            $b_verified = get_user_meta($billing_user->ID, 'is_email_verified', true);
+            if ($b_verified !== '1') {
+                throw new Exception(__('⚠️ Email Verification Required: The email ' . esc_html($billing_email) . ' is not verified.', 'mytheme'));
+            }
+        }
     }
 }
 
@@ -2509,30 +2947,161 @@ function mytheme_checkout_login_notice_script() {
 }
 
 /**
- * Integrate Resend SMTP for WordPress Emails
+ * Load environment variables from .env file (checks WP root first, then theme folder)
+ */
+function mytheme_load_env_vars() {
+    static $env_cache = null;
+    if ($env_cache !== null) {
+        return $env_cache;
+    }
+
+    $env_cache = array();
+    $paths = array(
+        get_template_directory() . '/.env',
+    );
+    if (defined('ABSPATH')) {
+        $paths[] = rtrim(ABSPATH, '/\\') . '/.env';
+    }
+
+    foreach ($paths as $env_file) {
+        if (!is_readable($env_file)) {
+            continue;
+        }
+        $lines = file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!is_array($lines)) {
+            continue;
+        }
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) {
+                continue;
+            }
+            list($key, $val) = explode('=', $line, 2);
+            $key = trim($key);
+            $val = trim($val);
+            if ($key === '') {
+                continue;
+            }
+            if (
+                (substr($val, 0, 1) === '"' && substr($val, -1) === '"') ||
+                (substr($val, 0, 1) === "'" && substr($val, -1) === "'")
+            ) {
+                $val = substr($val, 1, -1);
+            }
+            $env_cache[$key] = $val;
+        }
+    }
+
+    return $env_cache;
+}
+
+function mytheme_env($key, $default = '') {
+    if (defined($key)) {
+        return constant($key);
+    }
+    $vars = mytheme_load_env_vars();
+    if (array_key_exists($key, $vars) && $vars[$key] !== '') {
+        return $vars[$key];
+    }
+    $sys = getenv($key);
+    if ($sys !== false && $sys !== '') {
+        return $sys;
+    }
+    return $default;
+}
+
+/**
+ * Detect whether the site is running locally or in production
+ */
+function mytheme_is_local_environment() {
+    $app_env = strtolower(trim((string) mytheme_env('APP_ENV', 'auto')));
+    if (in_array($app_env, array('local', 'development', 'dev'), true)) {
+        return true;
+    }
+    if (in_array($app_env, array('production', 'prod', 'live'), true)) {
+        return false;
+    }
+
+    $host = '';
+    if (!empty($_SERVER['HTTP_HOST'])) {
+        $host = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST']));
+    } else {
+        $parsed_host = parse_url(home_url(), PHP_URL_HOST);
+        $host = $parsed_host ? strtolower($parsed_host) : '';
+    }
+
+    if (
+        $host === '' ||
+        $host === 'localhost' ||
+        $host === '127.0.0.1' ||
+        $host === '::1' ||
+        substr($host, -6) === '.local' ||
+        substr($host, -5) === '.test' ||
+        substr($host, -10) === '.localhost' ||
+        strpos($host, '192.168.') === 0 ||
+        strpos($host, '10.') === 0
+    ) {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * Resolve active Resend SMTP & sender settings based on Local vs Production environment
+ */
+function mytheme_get_mail_config() {
+    $is_local = mytheme_is_local_environment();
+
+    if ($is_local) {
+        $api_key    = mytheme_env('RESEND_API_KEY_LOCAL', mytheme_env('RESEND_API_KEY', ''));
+        $from_email = mytheme_env('MAIL_FROM_LOCAL', mytheme_env('MAIL_FROM_ADDRESS', 'onboarding@resend.dev'));
+    } else {
+        $api_key    = mytheme_env('RESEND_API_KEY_PROD', mytheme_env('RESEND_API_KEY', ''));
+        $from_email = mytheme_env('MAIL_FROM_PROD', mytheme_env('MAIL_FROM_ADDRESS', 'info@aimsint.in'));
+    }
+
+    return array(
+        'env'        => $is_local ? 'local' : 'production',
+        'api_key'    => $api_key,
+        'from_email' => $from_email,
+        'from_name'  => mytheme_env('MAIL_FROM_NAME', 'AIPL Store'),
+        'host'       => mytheme_env('RESEND_SMTP_HOST', 'smtp.resend.com'),
+        'port'       => (int) mytheme_env('RESEND_SMTP_PORT', 465),
+        'secure'     => mytheme_env('RESEND_SMTP_SECURE', 'ssl'),
+    );
+}
+
+/**
+ * Integrate Resend SMTP for WordPress Emails (configured via .env)
  */
 add_action('phpmailer_init', 'mytheme_resend_smtp_integration');
 function mytheme_resend_smtp_integration($phpmailer) {
-    $phpmailer->isSMTP();
-    $phpmailer->Host       = 'smtp.resend.com';
-    $phpmailer->SMTPAuth   = true;
-    $phpmailer->Port       = 465; // Or 587
-    $phpmailer->SMTPSecure = 'ssl'; // Or 'tls'
-    $phpmailer->Username   = 'resend'; 
-    $phpmailer->Password   = 're_4JGH7Y6J_3CRqytnW7qzBDYrxpLsVh2qz'; 
+    $config = mytheme_get_mail_config();
+    if (empty($config['api_key'])) {
+        return;
+    }
 
-    
-    // Default testing email from Resend. Change this once you have a verified domain.
-    $phpmailer->setFrom('info@aimsint.in', 'AIPL Store'); 
+    $phpmailer->isSMTP();
+    $phpmailer->Host       = $config['host'];
+    $phpmailer->SMTPAuth   = true;
+    $phpmailer->Port       = $config['port'];
+    $phpmailer->SMTPSecure = $config['secure'];
+    $phpmailer->Username   = 'resend';
+    $phpmailer->Password   = $config['api_key'];
+
+    $phpmailer->setFrom($config['from_email'], $config['from_name']);
 }
 
-// Force WordPress & WooCommerce to always use info@aimsint.in as sender 
+// Automatically use testing email on local and original email on production
 add_filter('wp_mail_from', function($original_email_address) {
-    return 'info@aimsint.in';
+    $config = mytheme_get_mail_config();
+    return $config['from_email'];
 }, 999);
 
 add_filter('wp_mail_from_name', function($original_email_from) {
-    return 'AIPL Store';
+    $config = mytheme_get_mail_config();
+    return $config['from_name'];
 }, 999);
 
 /**
@@ -2564,10 +3133,16 @@ add_filter('wp_mail', function($args) {
     return $args;
 }, 9999);
 
-// Add a test tool to immediately check why mail is failing
+// Add a test tool to immediately check why mail is failing (local or logged-in admin only)
 add_action('template_redirect', function() {
     if (isset($_GET['test_email'])) {
-        $to = 'info@aimsint.in'; 
+        if (!mytheme_is_local_environment() && !current_user_can('manage_options')) {
+            wp_die('Unauthorized', 403);
+        }
+
+        $config = mytheme_get_mail_config();
+        $requested_to = sanitize_email($_GET['test_email']);
+        $to = is_email($requested_to) ? $requested_to : 'info@aimsint.in'; 
         
         global $phpmailer;
         if (!is_object($phpmailer) || !is_a($phpmailer, 'PHPMailer\\PHPMailer\\PHPMailer')) {
@@ -2587,14 +3162,18 @@ add_action('template_redirect', function() {
             echo '</pre>';
         });
 
-        echo "<h2>Testing Resend Email Connection...</h2><hr><pre>";
+        echo "<h2>Testing Resend Email Connection...</h2>";
+        echo "<p><strong>Environment:</strong> " . esc_html($config['env'])
+            . " | <strong>From:</strong> " . esc_html($config['from_email'])
+            . " | <strong>To:</strong> " . esc_html($to)
+            . " | <strong>API Key Loaded:</strong> " . (!empty($config['api_key']) ? 'Yes' : 'No') . "</p><hr><pre>";
         $test_msg = 'Ye ek test email hai. Old email check: abhishekparochi3441@gmail.com should be replaced by info@aimsint.in automatically.';
         $sent = wp_mail($to, 'Test Email from AIPL Store', $test_msg);
         echo "</pre><hr>";
         
         if ($sent) {
             echo "<h1 style='color:green;'>SUCCESS!</h1>";
-            echo "<p>Email $to par bhej diya gaya hai! kripya apna Gmail Inbiox/Spam check karein.</p>";
+            echo "<p>Email " . esc_html($to) . " par bhej diya gaya hai! Kripya apna Inbox/Spam check karein.</p>";
         } else {
             echo "<h1 style='color:red;'>FAILED!</h1>";
             echo "<p>Mail nahi gaya. Upar diye gaye Error ko Check karein.</p>";
@@ -4344,5 +4923,46 @@ function mytheme_handle_update_batch_signatures() {
 
     wp_send_json_success(array('message' => "Updated signatures for {$count} certificate(s) in batch: {$batch_name}"));
 }
+
+/**
+ * 8. Comment Security & Anti-Spam Defense Filter
+ * Protects blog posts & products from spam bots, disposable emails, and promotional URL injection.
+ */
+add_filter('preprocess_comment', 'mytheme_filter_spam_comments');
+function mytheme_filter_spam_comments($commentdata) {
+    // 1. Honeypot check if a honeypot field is posted
+    if (!empty($_POST['comment_honeypot_hp'])) {
+        wp_die(__('❌ Comment Blocked: Automated submission detected.', 'mytheme'), 403);
+    }
+
+    $author  = trim($commentdata['comment_author'] ?? '');
+    $email   = strtolower(trim($commentdata['comment_author_email'] ?? ''));
+    $content = $commentdata['comment_content'] ?? '';
+    $url     = trim($commentdata['comment_author_url'] ?? '');
+
+    // 2. Validate Email Address (Block disposable and reserved placeholder emails)
+    if (!empty($email)) {
+        if (function_exists('mytheme_is_admin_or_reserved_email') && mytheme_is_admin_or_reserved_email($email)) {
+            wp_die(__('❌ Comment Blocked: Administrative placeholder or reserved email addresses are not allowed for commenting.', 'mytheme'), 403);
+        }
+        if (function_exists('mytheme_is_disposable_email') && mytheme_is_disposable_email($email)) {
+            wp_die(__('❌ Comment Blocked: Comments from temporary/disposable email addresses are blocked.', 'mytheme'), 403);
+        }
+    }
+
+    // 3. Spam Keyword & URL Detection Patterns
+    $spam_patterns = '/(casino|donaldbetafiliados|phokjl|poker|slot88|slot\s|crypto|gambling|viagra|cash\s*app|telegram\.me|bit\.ly)/i';
+
+    if (!empty($url) && preg_match($spam_patterns, $url)) {
+        wp_die(__('❌ Comment Blocked: Spam website URL detected.', 'mytheme'), 403);
+    }
+
+    if (preg_match($spam_patterns, $content) || preg_match($spam_patterns, $author)) {
+        wp_die(__('❌ Comment Blocked: Spam content or prohibited promotional text detected.', 'mytheme'), 403);
+    }
+
+    return $commentdata;
+}
+
 
 
